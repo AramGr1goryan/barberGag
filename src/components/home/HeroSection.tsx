@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { BookingWizard, ServiceItem, AddonItem } from "@/components/booking/BookingWizard";
 import { Snowfall } from "@/components/home/Snowfall";
 import { Locale } from "@/i18n/config";
-import { Calendar, PhoneCall, ArrowRight } from "lucide-react";
+import { Calendar } from "lucide-react";
 
 import { useSearchParams } from "next/navigation";
 
@@ -166,7 +166,52 @@ export function HeroSection({
           >
             <Calendar className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
             <span className="uppercase">{dict.bookNow}</span>
-            <ArrowRight className="w-4 h-4 sm:w-4.5 sm:h-4.5 animate-ping-pong" />
+            {/* Santa Hat instead of arrow (with ping-pong motion) */}
+            <span className="inline-flex items-center shrink-0 animate-ping-pong">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 40 36"
+                className="w-5 h-5 sm:w-5.5 sm:h-5.5 rotate-[10deg] drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-transform duration-300 group-hover:rotate-[16deg]"
+              >
+                <defs>
+                  <linearGradient id="ctaInlineHatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#ef4444" />
+                    <stop offset="60%" stopColor="#dc2626" />
+                    <stop offset="100%" stopColor="#991b1b" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M7 22C8 11 16 4 27 5C31 5.4 34 7.5 34.5 10.5C32 9.5 29 10.5 28 13C26.5 16.5 28 20 28 22H7Z"
+                  fill="url(#ctaInlineHatRed)"
+                />
+                <path
+                  d="M11 18C12.5 11.5 17.5 7.5 24.5 7.5"
+                  stroke="#fca5a5"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity="0.6"
+                />
+                <rect
+                  x="4.5"
+                  y="20.5"
+                  width="25"
+                  height="6.2"
+                  rx="3.1"
+                  fill="#ffffff"
+                  stroke="#94a3b8"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx="34.5"
+                  cy="11.5"
+                  r="3.8"
+                  fill="#ffffff"
+                  stroke="#94a3b8"
+                  strokeWidth="1"
+                />
+              </svg>
+            </span>
           </Button>
         </motion.div>
       </motion.div>

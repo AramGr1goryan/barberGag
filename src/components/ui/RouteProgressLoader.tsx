@@ -61,13 +61,12 @@ export function RouteProgressLoader() {
 
   return (
     <div className="fixed top-0 left-0 right-0 z-[100] pointer-events-none flex flex-col">
-      {/* 1px glowing line container */}
-      <div className="h-[2px] w-full bg-zinc-500/20 overflow-hidden relative">
-        {/* The shooting progress beam */}
-        <div className="absolute top-0 left-0 h-full w-[30%] bg-zinc-300 animate-[shimmer_1.5s_infinite] shadow-[0_0_20px_2px_rgba(212,212,216,0.8)] rounded-full" />
+      {/* Festive New Year glowing garland line */}
+      <div className="h-[2.5px] w-full bg-red-950/40 overflow-hidden relative">
+        <div className="absolute top-0 left-0 h-full w-[38%] bg-gradient-to-r from-red-500 via-amber-200 to-sky-200 animate-[shimmer_1.2s_infinite] shadow-[0_0_20px_2px_rgba(253,230,138,0.85)] rounded-full" />
       </div>
-      {/* Subtle top screen glow when loading */}
-      <div className="h-20 w-full bg-gradient-to-b from-zinc-400/10 to-transparent opacity-50 animate-pulse" />
+      {/* Subtle top screen warm ruby-gold glow when loading */}
+      <div className="h-20 w-full bg-gradient-to-b from-red-500/10 via-amber-300/5 to-transparent opacity-70 animate-pulse" />
     </div>
   );
 }

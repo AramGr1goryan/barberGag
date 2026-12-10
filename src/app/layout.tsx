@@ -25,6 +25,7 @@ export const viewport: Viewport = {
 };
 
 import { RouteProgressLoader } from "@/components/ui/RouteProgressLoader";
+import { NewYearPreloader } from "@/components/ui/NewYearPreloader";
 import { ToastProvider } from "@/context/ToastContext";
 
 export default async function RootLayout({
@@ -55,6 +56,7 @@ export default async function RootLayout({
     <html lang="hy" style={themeStyle}>
       <body className="bg-background text-foreground antialiased selection:bg-accent selection:text-accent-foreground min-h-screen flex flex-col">
         <ToastProvider>
+          <NewYearPreloader />
           <RouteProgressLoader />
           {children}
         </ToastProvider>

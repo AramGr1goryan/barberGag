@@ -1,5 +1,5 @@
 import React from "react";
-import { Loader2 } from "lucide-react";
+import { Snowflake } from "lucide-react";
 import { clsx } from "clsx";
 
 interface LoadingSpinnerProps {
@@ -27,12 +27,12 @@ export function LoadingSpinner({ className, size = "md", label, fullScreen = fal
   const content = (
     <div className={clsx("flex flex-col items-center justify-center space-y-5", className)}>
       <div className="relative flex items-center justify-center">
-        {/* Outer glowing gold ring with gradient */}
-        <div className={clsx("absolute rounded-full border-transparent border-t-[#c5a880] border-r-[#c5a880]/30 animate-spin shadow-[0_0_15px_rgba(197,168,128,0.5)]", sizeClasses[size])} />
-        {/* Inner subtle reverse spin ring */}
-        <div className={clsx("absolute rounded-full border-transparent border-b-[#c5a880]/60 border-l-[#c5a880]/20 animate-[spin_2s_reverse_infinite]", sizeClasses[size], "scale-[0.85]")} />
-        {/* Center icon */}
-        <Loader2 className={clsx("text-[#c5a880] animate-pulse drop-shadow-[0_0_8px_rgba(197,168,128,0.8)]", iconClasses[size])} />
+        {/* Outer glowing champagne-gold ring */}
+        <div className={clsx("absolute rounded-full border-transparent border-t-amber-200 border-r-amber-300/35 animate-spin shadow-[0_0_18px_rgba(253,230,138,0.45)]", sizeClasses[size])} />
+        {/* Inner counter-spinning ruby ring */}
+        <div className={clsx("absolute rounded-full border-transparent border-b-red-400/80 border-l-red-500/25 animate-[spin_2s_reverse_infinite]", sizeClasses[size], "scale-[0.82]")} />
+        {/* Center festive snowflake */}
+        <Snowflake className={clsx("text-amber-100 animate-pulse drop-shadow-[0_0_10px_rgba(253,230,138,0.85)]", iconClasses[size])} />
       </div>
       {label && (
         <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#c5a880]/80 animate-pulse mt-4">
