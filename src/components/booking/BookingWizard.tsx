@@ -113,12 +113,14 @@ export function BookingWizard({
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   const panelRef = useRef<HTMLDivElement>(null);
+  const dateStripRef = useRef<HTMLDivElement>(null);
   const hasManuallySelectedDate = useRef<boolean>(false);
 
 
   // Selection state
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [openDates, setOpenDates] = useState<string[]>([]);
+  const [isLoadingDates, setIsLoadingDates] = useState<boolean>(true);
   const [availableSlots, setAvailableSlots] = useState<{ id: string; startTime: string; endTime: string }[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
   const [isDayClosed, setIsDayClosed] = useState<boolean>(false);
@@ -156,6 +158,9 @@ export function BookingWizard({
 
   // Calculations
   const selectedServicesList = services.filter((s) => selectedServiceIds.includes(s.id));
+  const selectedServiceNames = selectedServicesList.map((s) =>
+    locale === "ru" ? s.nameRu : locale === "en" ? s.nameEn : s.nameHy
+  ).filter(Boolean).join(", ");
   const totalDuration = selectedServicesList.reduce((acc, s) => acc + s.durationMinutes, 0) || 15;
   const totalPrice = selectedServicesList.reduce((acc, s) => acc + s.priceMinorUnits, 0);
 
@@ -195,6 +200,7 @@ export function BookingWizard({
   // Fetch open dates
   useEffect(() => {
     const fetchOpenDates = async () => {
+      setIsLoadingDates(true);
       const today = new Date();
       const end = new Date(today.getFullYear(), today.getMonth() + 6, 0);
 
@@ -211,11 +217,22 @@ export function BookingWizard({
         }
       } catch {
         setOpenDates([]);
+      } finally {
+        setIsLoadingDates(false);
       }
     };
 
     fetchOpenDates();
   }, [totalDuration]);
+
+  // Reset scroll position when switching steps or months
+  useEffect(() => {
+    panelRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [currentStep]);
+
+  useEffect(() => {
+    dateStripRef.current?.scrollTo({ left: 0, behavior: "auto" });
+  }, [monthOffset]);
 
   // Generate available months list for the month picker (current + next 5 months)
   const availableMonths = useMemo(() => {
@@ -523,7 +540,7 @@ export function BookingWizard({
       "PRODID:-//Gagik Ghambaryan Barbershop//NONSGML v1.0//EN",
       "BEGIN:VEVENT",
       `SUMMARY:Appointment with Master Barber Gagik Ghambaryan`,
-      `DESCRIPTION:${getServiceName(selectedServicesList[0])} (Ref: ${createdBookingNumber})`,
+      `DESCRIPTION:${selectedServiceNames || getServiceName(selectedServicesList[0])} (Ref: ${createdBookingNumber})`,
       `LOCATION:19 Bagratunyats St, Yerevan`,
       `DTSTART:${selectedDate.replace(/-/g, "")}T${startHour.replace(/:/g, "")}00`,
       `DTEND:${selectedDate.replace(/-/g, "")}T${endHour.replace(/:/g, "")}00`,
@@ -587,7 +604,24 @@ export function BookingWizard({
           )}
         </div>
 
-        <div className="flex-1 flex justify-center items-center gap-2 select-none relative pointer-events-auto" ref={monthPickerRef}>
+        <div className="flex-1 flex flex-col justify-center items-center select-none relative pointer-events-auto" ref={monthPickerRef}>
+          {!isCheckingActive && !activeBooking && !blockedData?.isBlocked && currentStep >= 1 && currentStep <= 3 && (
+            <div className="flex items-center gap-1 mb-0.5">
+              {[1, 2, 3].map((step) => (
+                <span
+                  key={step}
+                  className={`h-1 rounded-full transition-all duration-300 ${
+                    currentStep === step
+                      ? "w-5 bg-[#cbd5e1]"
+                      : currentStep > step
+                      ? "w-2.5 bg-white/50"
+                      : "w-2.5 bg-white/15"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
           {currentStep === 2 ? (
             <>
               <h2 className="font-serif text-lg sm:text-xl font-bold text-white tracking-wide truncate max-w-[200px]">
@@ -639,6 +673,7 @@ export function BookingWizard({
                OTP
              </h2>
           ) : null}
+          </div>
         </div>
 
         <div className="w-12 flex justify-end pointer-events-auto">
@@ -668,6 +703,18 @@ export function BookingWizard({
         ref={panelRef}
         className={`relative z-30 rounded-t-[40px] lg:rounded-none bg-[#14151a]/85 backdrop-blur-2xl border-t lg:border-t-0 lg:border-l border-white/[0.08] shadow-[0_-10px_40px_rgba(0,0,0,0.45)] lg:shadow-none px-5 sm:px-6 lg:px-10 pt-6 lg:pt-24 pb-8 flex-1 flex flex-col justify-start lg:w-[55%] overflow-y-auto overscroll-contain mt-[calc(-20dvh+4.5rem)] lg:mt-0`}
       >
+        {isCheckingActive && (
+          <div className="space-y-3 py-2" aria-busy="true">
+            <div className="h-3 w-32 rounded bg-white/[0.07] animate-pulse" />
+            {[1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                className="h-24 w-full rounded-2xl bg-white/[0.04] border border-white/[0.06] animate-pulse"
+              />
+            ))}
+          </div>
+        )}
+
         {(!isCheckingActive && blockedData?.isBlocked) && (
           <div className="flex-1">
             <BlockedBookingCard
@@ -675,6 +722,7 @@ export function BookingWizard({
               blockedUntil={blockedData.blockedUntil}
               initialSeconds={blockedData.remainingSeconds}
               cooldownHours={blockedData.cooldownHours}
+              onClose={onClose}
             />
           </div>
         )}
@@ -698,7 +746,7 @@ export function BookingWizard({
           </div>
         )}
 
-        {(!activeBooking && !blockedData?.isBlocked && currentStep === 2) && (
+        {(!isCheckingActive && !activeBooking && !blockedData?.isBlocked && currentStep === 2) && (
           <div className="flex-1 flex flex-col justify-between">
             <div>
               {/* Month & Year Title with Calendar Picker */}
@@ -751,34 +799,45 @@ export function BookingWizard({
                 <div className="text-[10px] font-mono tracking-[0.25em] text-neutral-400 font-semibold uppercase select-none">
                   {locale === "ru" ? "ДАТА" : locale === "hy" ? "ԱՄՍԱԹԻՎ" : "DATE"}
                 </div>
-                <div className="flex gap-2.5 overflow-x-auto lg:flex-wrap pb-2 pt-1 scrollbar-none select-none -mx-1 px-1">
+                <div ref={dateStripRef} className="flex gap-2.5 overflow-x-auto lg:flex-wrap pb-2 pt-1 scrollbar-none select-none -mx-1 px-1">
                   {datesList.map((item) => {
                     const isSelected = selectedDate === item.dateStr;
+                    const isOpen = isLoadingDates || openDates.includes(item.dateStr);
                     return (
                       <button
                         key={item.dateStr}
                         type="button"
+                        disabled={!isOpen}
                         onClick={() => {
+                          if (!isOpen) return;
                           hasManuallySelectedDate.current = true;
                           setSelectedDate(item.dateStr);
                         }}
-                        className={`min-w-[48px] h-[56px] rounded-[12px] flex flex-col items-center justify-center transition-[background-color,border-color,transform] duration-200 shrink-0 select-none cursor-pointer border ${isSelected
-                            ? "bg-[#cbd5e1]/[0.12] text-white border-[#cbd5e1]/70 scale-[1.03]"
-                            : "bg-white/[0.04] text-white hover:bg-white/[0.08] border-white/[0.08]"
-                          }`}
+                        className={`relative min-w-[48px] h-[56px] rounded-[12px] flex flex-col items-center justify-center transition-[background-color,border-color,transform,opacity] duration-200 shrink-0 select-none border ${
+                          !isOpen
+                            ? "bg-white/[0.015] text-neutral-600 border-white/[0.04] opacity-35 cursor-not-allowed"
+                            : isSelected
+                            ? "bg-[#cbd5e1]/[0.12] text-white border-[#cbd5e1]/70 scale-[1.03] cursor-pointer"
+                            : "bg-white/[0.04] text-white hover:bg-white/[0.08] border-white/[0.08] cursor-pointer"
+                        }`}
                       >
                         <span
-                          className={`text-lg font-bold font-sans tracking-tight leading-none ${isSelected ? "text-[#cbd5e1]" : "text-white"
-                            }`}
+                          className={`text-lg font-bold font-sans tracking-tight leading-none ${
+                            !isOpen ? "text-neutral-500" : isSelected ? "text-[#cbd5e1]" : "text-white"
+                          }`}
                         >
                           {item.dayNum}
                         </span>
                         <span
-                          className={`text-[9px] font-bold tracking-wider uppercase mt-1 ${isSelected ? "text-neutral-300" : "text-neutral-400"
-                            }`}
+                          className={`text-[9px] font-bold tracking-wider uppercase mt-1 ${
+                            !isOpen ? "text-neutral-600" : isSelected ? "text-neutral-300" : "text-neutral-400"
+                          }`}
                         >
                           {item.dayName}
                         </span>
+                        {isOpen && !isLoadingDates && !isSelected && (
+                          <span className="absolute top-1.5 right-1.5 w-1 h-1 rounded-full bg-emerald-400/80" />
+                        )}
                       </button>
                     );
                   })}
@@ -887,7 +946,7 @@ export function BookingWizard({
         )}
 
         {/* ================= STEP 1: CHOOSE SERVICE & ADD-ONS ================= */}
-        {(!activeBooking && !blockedData?.isBlocked && currentStep === 1) && (
+        {(!isCheckingActive && !activeBooking && !blockedData?.isBlocked && currentStep === 1) && (
           <div className="flex-1 flex flex-col justify-between space-y-6">
             <div className="space-y-6">
               {/* Primary Services */}
@@ -961,17 +1020,17 @@ export function BookingWizard({
         )}
 
         {/* ================= STEP 3: CLIENT DETAILS ================= */}
-        {(!activeBooking && !blockedData?.isBlocked && currentStep === 3) && (
+        {(!isCheckingActive && !activeBooking && !blockedData?.isBlocked && currentStep === 3) && (
           <div className="flex-1 flex flex-col justify-between space-y-6">
             <div className="space-y-6">
               {/* Detailed Summary Card */}
               <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/[0.06] space-y-2.5 text-xs font-mono">
-                <div className="flex justify-between">
-                  <span className="text-neutral-400">
-                    {locale === "ru" ? "Услуга:" : locale === "hy" ? "Ծառայություն՝" : "Service:"}
+                <div className="flex justify-between gap-4">
+                  <span className="text-neutral-400 shrink-0">
+                    {locale === "ru" ? "Услуги:" : locale === "hy" ? "Ծառայություն՝" : "Services:"}
                   </span>
-                  <span className="text-white font-semibold">
-                    {getServiceName(selectedServicesList[0])}
+                  <span className="text-white font-semibold text-right">
+                    {selectedServiceNames}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -1206,9 +1265,9 @@ export function BookingWizard({
                   <span className="text-neutral-400">{locale === "ru" ? "Мастер" : locale === "hy" ? "Վարպետ" : "Master"}</span>
                   <span className="text-white">{masterBarberName}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-neutral-400">{locale === "ru" ? "Услуга" : locale === "hy" ? "Ծառայություն" : "Service"}</span>
-                  <span className="text-white truncate max-w-[150px]">{getServiceName(selectedServicesList[0])}</span>
+                <div className="flex justify-between items-start gap-4">
+                  <span className="text-neutral-400 shrink-0">{locale === "ru" ? "Услуги" : locale === "hy" ? "Ծառայություններ" : "Services"}</span>
+                  <span className="text-white text-right max-w-[200px]">{selectedServiceNames}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-neutral-400">{locale === "ru" ? "Дата и время" : locale === "hy" ? "Օր և Ժամ" : "Date & Time"}</span>
@@ -1250,13 +1309,29 @@ export function BookingWizard({
             </div>
           </div>
         )}
-        {/* Robust bottom spacer to ensure mobile scroll clears the fixed CTA and keyboard */}
-        <div className="h-40 w-full shrink-0 pointer-events-none" />
+        {/* Bottom spacer only when the fixed bottom CTA bar is displayed */}
+        {(!isCheckingActive && !activeBooking && !blockedData?.isBlocked && ((currentStep === 1 && selectedServiceIds.length > 0) || (currentStep === 2 && !!selectedSlotId) || currentStep === 3)) && (
+          <div className="h-32 w-full shrink-0 pointer-events-none" />
+        )}
       </div>
 
       {/* FIXED BOTTOM CTA — outside scroll panel, visible only when a selection exists */}
-      {!activeBooking && !blockedData?.isBlocked && ((currentStep === 1 && selectedServiceIds.length > 0) || (currentStep === 2 && !!selectedSlotId) || currentStep === 3) && (
-        <div className="fixed bottom-0 left-0 right-0 lg:left-[45%] z-[100] px-5 pt-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-[#14151a] via-[#14151a]/90 to-transparent pointer-events-none animate-in fade-in slide-in-from-bottom-3 duration-300">
+      {(!isCheckingActive && !activeBooking && !blockedData?.isBlocked && ((currentStep === 1 && selectedServiceIds.length > 0) || (currentStep === 2 && !!selectedSlotId) || currentStep === 3)) && (
+        <div className="fixed bottom-0 left-0 right-0 lg:left-[45%] z-[100] px-5 pt-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-[#14151a] via-[#14151a]/95 to-transparent pointer-events-none animate-in fade-in slide-in-from-bottom-3 duration-300 flex flex-col items-center gap-2">
+          {selectedServicesList.length > 0 && currentStep < 3 && (
+            <div className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/[0.08] backdrop-blur-md text-[11px] font-mono text-neutral-300">
+              <span>
+                {selectedServicesList.length}{" "}
+                {locale === "ru" ? "усл." : locale === "hy" ? "ծառ․" : "svc"}
+              </span>
+              <span className="text-white/25">•</span>
+              <span>
+                {totalDuration} {locale === "hy" ? "ր" : locale === "ru" ? "мин" : "min"}
+              </span>
+              <span className="text-white/25">•</span>
+              <span className="text-white font-semibold">{formatCurrency(totalPrice, locale)}</span>
+            </div>
+          )}
           <button
             type="button"
             disabled={currentStep === 3 && (isSubmitting || !guestName.trim() || !guestPhone.trim() || !guestRealPhone.trim())}

@@ -58,7 +58,66 @@ export function ReturningAppointmentCard({
   const [errorMessage, setErrorMessage] = useState("");
 
   const [openDates, setOpenDates] = useState<string[]>([]);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [expandedSection, setExpandedSection] = useState<"morning" | "afternoon" | "evening" | "none">("none");
+
+  const ui =
+    locale === "ru"
+      ? {
+          rescheduleTitle: "Перенести запись",
+          rescheduleSub: "Выберите новую дату и время",
+          newDateLabel: "Новая дата",
+          slotsLabel: "Свободное время",
+          noSlots: "На выбранную дату нет свободных окон.",
+          pleaseWait: "Пожалуйста, подождите...",
+          confirmReschedule: "Подтвердить перенос",
+          cancelTitle: "Отменить запись",
+          cancelSub: "Подтверждение отмены",
+          cancelReasonLabel: "Причина отмены (необязательно)",
+          cancelReasonPlaceholder: "Например: изменились планы...",
+          confirmCancel: "Да, отменить запись",
+          clientLabel: "Клиент",
+          dateTimeLabel: "Дата и время",
+          servicesLabel: "Услуги",
+          totalLabel: "Итого",
+        }
+      : locale === "en"
+      ? {
+          rescheduleTitle: "Reschedule Appointment",
+          rescheduleSub: "Choose a new date and time",
+          newDateLabel: "New Date",
+          slotsLabel: "Available Time",
+          noSlots: "No available slots for this date.",
+          pleaseWait: "Please wait...",
+          confirmReschedule: "Confirm Reschedule",
+          cancelTitle: "Cancel Appointment",
+          cancelSub: "Confirm Cancellation",
+          cancelReasonLabel: "Cancellation reason (optional)",
+          cancelReasonPlaceholder: "e.g., schedule changed...",
+          confirmCancel: "Yes, Cancel Booking",
+          clientLabel: "Client",
+          dateTimeLabel: "Date & Time",
+          servicesLabel: "Services",
+          totalLabel: "Total",
+        }
+      : {
+          rescheduleTitle: "Փոխել այցի ժամը",
+          rescheduleSub: "Նոր ամսաթիվ և ժամ",
+          newDateLabel: "Նոր Ամսաթիվ",
+          slotsLabel: "Ազատ Ժամեր",
+          noSlots: "Այս օրվա համար ազատ ժամեր չկան:",
+          pleaseWait: "Խնդրում ենք սպասել...",
+          confirmReschedule: "Հաստատել փոփոխությունը",
+          cancelTitle: "Չեղարկել ամրագրումը",
+          cancelSub: "Հաստատել չեղարկումը",
+          cancelReasonLabel: "Չեղարկման պատճառ (ոչ պարտադիր)",
+          cancelReasonPlaceholder: "Օրինակ՝ պլանների փոփոխություն...",
+          confirmCancel: "Այո, չեղարկել",
+          clientLabel: "Հաճախորդ",
+          dateTimeLabel: "Ամսաթիվ և Ժամ",
+          servicesLabel: "Ծառայություններ",
+          totalLabel: "Ընդհանուր Արժեք",
+        };
 
   // Automatically expand first available section
   useEffect(() => {
@@ -73,11 +132,14 @@ export function ReturningAppointmentCard({
 
   useEffect(() => {
     const fetchOpenDates = async () => {
-      const today = new Date();
-      const end = new Date(today);
-      end.setDate(today.getDate() + 60);
-
-      const startStr = today.toISOString().split("T")[0];
+      const startStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Yerevan",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      const end = new Date(`${startStr}T12:00:00Z`);
+      end.setUTCDate(end.getUTCDate() + 60);
       const endStr = end.toISOString().split("T")[0];
 
       try {
@@ -94,7 +156,7 @@ export function ReturningAppointmentCard({
 
   const datesList = React.useMemo(() => {
     return openDates.map(dateStr => {
-      const d = new Date(dateStr);
+      const d = new Date(`${dateStr}T12:00:00`);
       const dayStr = String(d.getDate()).padStart(2, "0");
       const dayName = new Intl.DateTimeFormat(
         locale === "hy" ? "hy-AM" : locale === "ru" ? "ru-RU" : "en-US",
@@ -109,9 +171,10 @@ export function ReturningAppointmentCard({
     setNewDate(dateStr);
     setSelectedNewSlotId("");
     setErrorMessage("");
+    setIsLoadingSlots(true);
 
     try {
-      const res = await fetch(`/api/availability/slots?date=${dateStr}`);
+      const res = await fetch(`/api/availability/slots?date=${dateStr}&duration=${booking.totalDurationMinutes}`);
       const data = await res.json();
       if (data.isOpen && data.slots) {
         setAvailableSlots(data.slots);
@@ -120,6 +183,8 @@ export function ReturningAppointmentCard({
       }
     } catch {
       setAvailableSlots([]);
+    } finally {
+      setIsLoadingSlots(false);
     }
   };
 
@@ -185,8 +250,8 @@ export function ReturningAppointmentCard({
       <div className="w-full bg-surface/80 border border-white/10 rounded-[24px] p-4 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.6)] max-w-2xl mx-auto space-y-4 sm:space-y-6">
         <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-white/10">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-white tracking-wide">Փոխել այցի ժամը</h3>
-            <p className="text-[9px] sm:text-[11px] font-mono text-muted uppercase mt-0.5 sm:mt-1">Reschedule Appointment</p>
+            <h3 className="text-base sm:text-lg font-bold text-white tracking-wide">{ui.rescheduleTitle}</h3>
+            <p className="text-[9px] sm:text-[11px] font-mono text-muted uppercase mt-0.5 sm:mt-1">{ui.rescheduleSub}</p>
           </div>
           <button onClick={() => setIsRescheduleOpen(false)} className="text-muted hover:text-white p-1.5 sm:p-2 transition-colors rounded-full hover:bg-white/5">
             <XCircle className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -196,7 +261,7 @@ export function ReturningAppointmentCard({
         <div className="space-y-4 sm:space-y-6">
           <div>
             <label className="block text-[9px] sm:text-[10px] font-bold tracking-widest text-neutral-400 mb-2 uppercase">
-              Նոր Ամսաթիվ / Date
+              {ui.newDateLabel}
             </label>
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none select-none -mx-1 px-1">
               {datesList.map((item) => {
@@ -226,11 +291,17 @@ export function ReturningAppointmentCard({
           {newDate && (
             <div>
               <label className="block text-[9px] sm:text-[10px] font-bold tracking-widest text-neutral-400 mb-2 uppercase">
-                Ազատ Ժամեր / Slots
+                {ui.slotsLabel}
               </label>
-              {availableSlots.length === 0 ? (
+              {isLoadingSlots ? (
+                <div className="grid grid-cols-4 gap-2 py-2">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-10 rounded-xl bg-white/[0.05] animate-pulse" />
+                  ))}
+                </div>
+              ) : availableSlots.length === 0 ? (
                 <p className="text-[10px] sm:text-xs text-muted-foreground p-3 sm:p-4 rounded-[16px] border border-white/10 bg-white/[0.02] text-center">
-                  Այս օրվա համար ազատ ժամեր չկան:
+                  {ui.noSlots}
                 </p>
               ) : (
                 <div className="space-y-2.5 max-h-[45dvh] overflow-y-auto pr-1 no-scrollbar pb-1">
@@ -339,7 +410,7 @@ export function ReturningAppointmentCard({
                 onClick={handleConfirmReschedule}
                 className="w-full py-3 sm:py-4 rounded-xl sm:rounded-2xl text-xs sm:text-[13px] font-bold tracking-wide transition-all bg-white text-black hover:bg-neutral-200 active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.2)]"
               >
-                {isRescheduling ? "Խնդրում ենք սպասել..." : "Հաստատել փոփոխությունը"}
+                {isRescheduling ? ui.pleaseWait : ui.confirmReschedule}
               </button>
             </div>
           )}
@@ -353,8 +424,8 @@ export function ReturningAppointmentCard({
       <div className="w-full bg-surface/80 border border-white/10 rounded-[24px] p-4 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.6)] max-w-2xl mx-auto space-y-4 sm:space-y-6">
         <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-white/10">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-white tracking-wide">Չեղարկել ամրագրումը</h3>
-            <p className="text-[9px] sm:text-[11px] font-mono text-muted uppercase mt-0.5 sm:mt-1">Cancel Appointment</p>
+            <h3 className="text-base sm:text-lg font-bold text-white tracking-wide">{ui.cancelTitle}</h3>
+            <p className="text-[9px] sm:text-[11px] font-mono text-muted uppercase mt-0.5 sm:mt-1">{ui.cancelSub}</p>
           </div>
           <button onClick={() => setIsCancelOpen(false)} className="text-muted hover:text-white p-1.5 sm:p-2 transition-colors rounded-full hover:bg-white/5">
             <XCircle className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -364,13 +435,13 @@ export function ReturningAppointmentCard({
         <div className="space-y-4 sm:space-y-6">
           <div>
             <label className="block text-[9px] sm:text-[10px] font-bold tracking-widest text-neutral-400 mb-2 uppercase">
-              Չեղարկման պատճառ (ոչ պարտադիր)
+              {ui.cancelReasonLabel}
             </label>
             <textarea
               rows={2}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Օրինակ՝ պլանների փոփոխություն..."
+              placeholder={ui.cancelReasonPlaceholder}
               className="w-full bg-black/40 border border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-xs sm:text-sm text-white focus:outline-none focus:border-white/30 transition-all placeholder:text-neutral-600"
             />
           </div>
@@ -385,7 +456,7 @@ export function ReturningAppointmentCard({
               onClick={handleConfirmCancel}
               className="w-full py-3 sm:py-4 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl sm:rounded-2xl text-xs sm:text-[13px] font-bold tracking-wide transition-all hover:bg-red-500/20 active:scale-95"
             >
-              {isCancelling ? "Խնդրում ենք սպասել..." : "Այո, չեղարկել"}
+              {isCancelling ? ui.pleaseWait : ui.confirmCancel}
             </button>
           </div>
         </div>
@@ -416,12 +487,12 @@ export function ReturningAppointmentCard({
       {/* Appointment Overview */}
       <div className="bg-white/[0.02] border border-white/10 rounded-[16px] p-4 sm:p-6 space-y-3 sm:space-y-4 font-mono text-[10px] sm:text-xs">
         <div className="flex items-center justify-between border-b border-white/5 pb-2.5 sm:pb-3">
-          <span className="text-muted uppercase">Հաճախորդ</span>
+          <span className="text-muted uppercase">{ui.clientLabel}</span>
           <span className="text-foreground font-semibold font-sans truncate ml-4 text-right max-w-[150px] sm:max-w-none">{booking.guestName}</span>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/5 pb-2.5 sm:pb-3 gap-1">
-          <span className="text-muted uppercase">Ամսաթիվ և Ժամ</span>
+          <span className="text-muted uppercase">{ui.dateTimeLabel}</span>
           <div className="flex items-center space-x-1.5 sm:space-x-2 text-slate-200 font-bold self-end sm:self-auto">
             <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             <span>{booking.date}</span>
@@ -431,7 +502,7 @@ export function ReturningAppointmentCard({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/5 pb-2.5 sm:pb-3 gap-1">
-          <span className="text-muted uppercase">Ծառայություններ</span>
+          <span className="text-muted uppercase">{ui.servicesLabel}</span>
           <div className="text-right font-sans truncate self-end sm:self-auto text-xs sm:text-sm">
             {booking.items.map((item, idx) => (
               <span key={idx} className="block text-foreground truncate max-w-[200px] sm:max-w-[300px]">
@@ -442,7 +513,7 @@ export function ReturningAppointmentCard({
         </div>
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-muted uppercase">Ընդհանուր Արժեք</span>
+          <span className="text-muted uppercase">{ui.totalLabel}</span>
           <span className="text-sm sm:text-base font-bold text-slate-200">
             {formatCurrency(booking.totalPriceMinorUnits, locale)}
           </span>

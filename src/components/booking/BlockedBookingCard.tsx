@@ -11,6 +11,7 @@ export interface BlockedBookingCardProps {
   blockedUntil: string;
   initialSeconds?: number;
   cooldownHours: number;
+  onClose?: () => void;
 }
 
 export function BlockedBookingCard({
@@ -18,6 +19,7 @@ export function BlockedBookingCard({
   blockedUntil,
   initialSeconds = 10800,
   cooldownHours = 3,
+  onClose,
 }: BlockedBookingCardProps) {
   const [secondsLeft, setSecondsLeft] = useState<number>(() => {
     if (blockedUntil) {
@@ -147,12 +149,19 @@ export function BlockedBookingCard({
 
       {/* Actions */}
       <div className="space-y-3 pt-2">
-        <Link href={`/${locale}`} className="block">
-          <Button variant="primary" size="lg" className="w-full gap-2">
+        {onClose ? (
+          <Button type="button" variant="primary" size="lg" className="w-full gap-2" onClick={onClose}>
             <ArrowLeft className="w-4 h-4" />
             <span>{t.returnHome}</span>
           </Button>
-        </Link>
+        ) : (
+          <Link href={`/${locale}`} className="block">
+            <Button variant="primary" size="lg" className="w-full gap-2">
+              <ArrowLeft className="w-4 h-4" />
+              <span>{t.returnHome}</span>
+            </Button>
+          </Link>
+        )}
       </div>
     </div>
   );
