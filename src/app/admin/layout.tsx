@@ -3,8 +3,7 @@ import Script from "next/script";
 import { cookies } from "next/headers";
 import { authService } from "@/services/auth.service";
 import { AdminI18nProvider } from "@/context/AdminI18nContext";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { AdminTopHeader } from "@/components/admin/AdminTopHeader";
+import { AdminWorkspaceShell } from "@/components/admin/AdminWorkspaceShell";
 import { AdminLocale, DEFAULT_ADMIN_LOCALE } from "@/i18n/admin";
 
 export default async function AdminLayout({
@@ -38,15 +37,7 @@ export default async function AdminLayout({
         src="https://telegram.org/js/telegram-web-app.js"
         strategy="afterInteractive"
       />
-      <div className="min-h-screen flex bg-[#14161f] text-foreground relative overflow-hidden">
-        {/* Main Workspace with sticky top bar */}
-        <div className="flex-1 flex flex-col min-w-0 relative z-10 w-full">
-          <AdminTopHeader />
-          <main className="flex-1 p-4 sm:p-7 lg:p-9 overflow-y-auto">
-            {children}
-          </main>
-        </div>
-      </div>
+      <AdminWorkspaceShell>{children}</AdminWorkspaceShell>
     </AdminI18nProvider>
   );
 }

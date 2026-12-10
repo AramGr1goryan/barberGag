@@ -41,7 +41,7 @@ import {
   Lock,
   Sparkles,
 } from "lucide-react";
-import { motion, useAnimation, useDragControls } from "framer-motion";
+import { motion, useDragControls } from "framer-motion";
 import Link from "next/link";
 
 const BREAK_TIME_OPTIONS = Array.from({ length: 55 }, (_, i) => {
@@ -93,39 +93,89 @@ function SwipeBooking({
   onEdit,
   onCopyPhone,
 }: SwipeBookingProps) {
-  const controls = useAnimation();
+  const [offsetX, setOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
-  const handleDrag = (_e: any, info: any) => {
-    if (info.offset.x < -130) {
-      setIsDeleting(true);
-    } else {
-      setIsDeleting(false);
-    }
+  const touchStartRef = useRef<{ x: number; y: number; baseOffset: number }>({
+    x: 0,
+    y: 0,
+    baseOffset: 0,
+  });
+  const lockedAxisRef = useRef<"none" | "x" | "y">("none");
+  const didSwipeRef = useRef(false);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      baseOffset: isOpen ? -80 : 0,
+    };
+    lockedAxisRef.current = "none";
+    didSwipeRef.current = false;
   };
 
-  const handleDragEnd = async (_e: any, info: any) => {
-    if (info.offset.x < -130) {
-      tgHapticNotification("warning");
-      controls.start({ x: 0 });
-      setIsOpen(false);
-      onRequestDelete(task);
-    } else if (info.offset.x < -48 || (isOpen && info.offset.x < 0)) {
-      tgHapticImpact("light");
-      controls.start({ x: -80 });
-      setIsOpen(true);
-    } else {
-      controls.start({ x: 0 });
-      setIsOpen(false);
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    const dx = touch.clientX - touchStartRef.current.x;
+    const dy = touch.clientY - touchStartRef.current.y;
+
+    if (lockedAxisRef.current === "y") return;
+
+    if (lockedAxisRef.current === "none") {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        lockedAxisRef.current = "y";
+        return;
+      }
+      // Only lock horizontal swipe if clearly horizontal and swiping left (or closing open card)
+      if (Math.abs(dx) > Math.abs(dy) * 1.35 && (dx < 0 || isOpen)) {
+        lockedAxisRef.current = "x";
+        setIsDragging(true);
+        didSwipeRef.current = true;
+      } else {
+        lockedAxisRef.current = "y";
+        return;
+      }
     }
+
+    const nextOffset = Math.max(
+      -165,
+      Math.min(0, touchStartRef.current.baseOffset + dx)
+    );
+    setOffsetX(nextOffset);
+    setIsDeleting(nextOffset < -130);
+  };
+
+  const finishTouch = () => {
+    if (lockedAxisRef.current === "x") {
+      if (offsetX < -130) {
+        tgHapticNotification("warning");
+        setOffsetX(0);
+        setIsOpen(false);
+        onRequestDelete(task);
+      } else if (offsetX < -48) {
+        tgHapticImpact("light");
+        setOffsetX(-80);
+        setIsOpen(true);
+      } else {
+        setOffsetX(0);
+        setIsOpen(false);
+      }
+    }
+    lockedAxisRef.current = "none";
+    setIsDragging(false);
     setIsDeleting(false);
   };
 
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     tgHapticNotification("warning");
-    controls.start({ x: 0 });
+    setOffsetX(0);
     setIsOpen(false);
     onRequestDelete(task);
   };
@@ -168,26 +218,34 @@ function SwipeBooking({
         </div>
       </div>
 
-      <motion.div
-        drag="x"
-        dragDirectionLock
-        dragConstraints={{ left: -160, right: 0 }}
-        dragElastic={{ left: 0.2, right: 0 }}
-        onDrag={handleDrag}
-        onDragEnd={handleDragEnd}
-        animate={controls}
-        className={`relative z-10 w-full flex items-start justify-between p-3 sm:p-3.5 transition-colors cursor-pointer touch-pan-y ${isDone
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={finishTouch}
+        onTouchCancel={finishTouch}
+        style={{
+          touchAction: "pan-y",
+          transform: `translate3d(${offsetX}px, 0, 0)`,
+          transition: isDragging
+            ? "none"
+            : "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+        className={`relative z-10 w-full flex items-start justify-between p-3 sm:p-3.5 cursor-pointer ${isDone
           ? "bg-[#14241c]"
           : isLiveNow
             ? "bg-[#1a252c]"
             : "bg-[#1d202c]"
           }`}
         onClick={() => {
+          if (didSwipeRef.current) {
+            didSwipeRef.current = false;
+            return;
+          }
           if (!isOpen) {
             tgHapticSelection();
             onEdit(task);
           } else {
-            controls.start({ x: 0 });
+            setOffsetX(0);
             setIsOpen(false);
           }
         }}
@@ -306,7 +364,7 @@ function SwipeBooking({
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -419,13 +477,18 @@ export function BarberCalendarManager() {
     conflictingDates: string[];
   } | null>(null);
 
-  // Init Telegram Mini App on mount + live clock for "Now/Next" badges
+  // Init Telegram Mini App on mount + live clock + disable global smooth scroll that stalls iOS WebView touch
   useEffect(() => {
     initTelegramMiniApp();
+    const prevScrollBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = "auto";
     const timer = setInterval(() => {
       setNowYerevanTime(getCurrentYerevanTimeString());
     }, 30000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      document.documentElement.style.scrollBehavior = prevScrollBehavior;
+    };
   }, []);
 
   const fetchData = useCallback(
@@ -527,12 +590,39 @@ export function BarberCalendarManager() {
     });
   }, [isManualBookingOpen, bookingTime]);
 
+  // Lock background document scroll only while a modal/sheet is open
+  const hasAnyModalOpen =
+    isManualBookingOpen ||
+    isOpenHourSheetOpen ||
+    isBlockRangeSheetOpen ||
+    Boolean(confirmState) ||
+    Boolean(breakConflictInfo);
+
+  useEffect(() => {
+    if (!hasAnyModalOpen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [hasAnyModalOpen]);
+
+  const closeBookingSheet = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setIsManualBookingOpen(false);
+  }, []);
+
   const handleInputFocusScroll = (
     e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const el = e.currentTarget;
     setTimeout(() => {
-      el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      el?.scrollIntoView?.({ block: "nearest", behavior: "auto" });
     }, 220);
   };
 
@@ -793,7 +883,7 @@ export function BarberCalendarManager() {
               ? "Գրանցումը չեղարկված է"
               : "Booking cancelled"
         );
-        setIsManualBookingOpen(false);
+        closeBookingSheet();
       } else {
         const res = await fetch("/api/admin/calendar", {
           method: "POST",
@@ -1062,7 +1152,7 @@ export function BarberCalendarManager() {
               ? "Գրանցումը ստեղծված է"
               : "Booking created"
       );
-      setIsManualBookingOpen(false);
+      closeBookingSheet();
       await fetchData(selectedDate, true, true);
     } catch {
       tgHapticNotification("error");
@@ -1375,8 +1465,8 @@ export function BarberCalendarManager() {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#14161f] overflow-y-auto">
-      <div className="max-w-4xl mx-auto space-y-3 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-[calc(env(safe-area-inset-top,0px)+12px)] px-3 sm:px-6 min-h-screen">
+    <div className="min-h-[100dvh] w-full bg-[#14161f]">
+      <div className="max-w-4xl mx-auto space-y-3 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-[calc(env(safe-area-inset-top,0px)+12px)] px-3 sm:px-6 min-h-[100dvh]">
         {/* Top Navigation */}
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -1891,8 +1981,8 @@ export function BarberCalendarManager() {
       {/* Create / Edit Manual Booking Bottom Sheet */}
       {isManualBookingOpen && (
         <div
-          className="fixed inset-0 z-[115] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
-          onClick={() => setIsManualBookingOpen(false)}
+          className="fixed inset-0 z-[115] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 overscroll-contain"
+          onClick={closeBookingSheet}
         >
           <motion.div
             drag="y"
@@ -1903,7 +1993,7 @@ export function BarberCalendarManager() {
             onDragEnd={(_e, info) => {
               if (info.offset.y > 80 || info.velocity.y > 400) {
                 tgHapticImpact("light");
-                setIsManualBookingOpen(false);
+                closeBookingSheet();
               }
             }}
             className="relative w-full sm:max-w-md max-h-[92dvh] flex flex-col bg-[#1b1e29] border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-150"
@@ -1928,7 +2018,7 @@ export function BarberCalendarManager() {
                 <button
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => setIsManualBookingOpen(false)}
+                  onClick={closeBookingSheet}
                   className="p-1.5 bg-white/5 rounded-full hover:bg-white/10 text-zinc-300 hover:text-white transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -1940,7 +2030,8 @@ export function BarberCalendarManager() {
             <form
               id="manual-booking-form"
               onSubmit={onSubmitBooking}
-              className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5"
+              style={{ WebkitOverflowScrolling: "touch" }}
+              className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-2.5"
             >
               {/* 1. Quick Available Time Chips (when bookingDate === selectedDate) */}
               {bookingDate === selectedDate && visibleAvailableSlots.length > 0 && (
