@@ -147,9 +147,12 @@ export function BarberCalendarManager() {
     const yerevan = new Date(utc + (3600000 * 4));
     return yerevan.toISOString().split("T")[0];
   };
-  const [selectedDate, setSelectedDate] = useState<string>(getTodayYerevanStr());
+  const todayStr = getTodayYerevanStr();
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
 
   const hasFetchedFullDays = useRef(false);
+  const dayStripRef = useRef<HTMLDivElement>(null);
+  const hasScrolledToInitialDay = useRef(false);
 
   const [openDays, setOpenDays] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
@@ -227,6 +230,42 @@ export function BarberCalendarManager() {
   }, []);
 
   useEffect(() => { fetchData(selectedDate); }, [selectedDate, fetchData]);
+
+  const scrollStripToDate = useCallback((targetDate: string, behavior: ScrollBehavior = "smooth") => {
+    const container = dayStripRef.current;
+    if (!container || openDays.length === 0) return;
+
+    // Prefer exact match; if today is closed/missing from openDays, scroll to nearest upcoming open day
+    const exactMatch = openDays.find((d) => d.date === targetDate);
+    const fallbackDay = openDays.find((d) => d.date >= targetDate) ?? openDays[openDays.length - 1];
+    const resolvedDate = exactMatch ? exactMatch.date : fallbackDay?.date;
+    if (!resolvedDate) return;
+
+    const targetEl = container.querySelector<HTMLElement>(`[data-date="${resolvedDate}"]`);
+    if (!targetEl) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = targetEl.getBoundingClientRect();
+    const targetLeft =
+      container.scrollLeft +
+      (targetRect.left - containerRect.left) -
+      (container.clientWidth - targetRect.width) / 2;
+
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior,
+    });
+  }, [openDays]);
+
+  useEffect(() => {
+    if (openDays.length === 0) return;
+    if (!hasScrolledToInitialDay.current) {
+      hasScrolledToInitialDay.current = true;
+      requestAnimationFrame(() => scrollStripToDate(selectedDate, "auto"));
+    } else {
+      scrollStripToDate(selectedDate, "smooth");
+    }
+  }, [openDays, selectedDate, scrollStripToDate]);
 
   const handleSaveBreak = async (scope: "single" | "fromDate", force = false) => {
     setIsSavingBreak(true);
@@ -594,23 +633,37 @@ export function BarberCalendarManager() {
   return (
     <div className="fixed inset-0 z-[100] bg-[#14161f] overflow-y-auto">
       <div className="max-w-4xl mx-auto space-y-4 pb-20 pt-4 px-4 sm:px-6 min-h-screen">
-        <div className="mb-2">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <Link href="/admin/analytics" className="inline-flex items-center gap-1.5 text-xs font-mono text-muted hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">
             <ArrowLeft className="w-3.5 h-3.5" />
             {locale === "ru" ? "В основную админку" : "To Main Admin"}
           </Link>
+          {selectedDate !== todayStr && (
+            <button
+              type="button"
+              onClick={() => setSelectedDate(todayStr)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300 hover:text-white transition-colors bg-blue-500/15 hover:bg-blue-500/25 px-3 py-1.5 rounded-lg border border-blue-400/30"
+            >
+              {locale === "ru" ? "Сегодня" : locale === "hy" ? "Այսօր" : "Today"}
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
+        <div ref={dayStripRef} className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
           {openDays.map(d => {
             const isSelected = d.date === selectedDate;
-            const dt = new Date(d.date);
+            const isToday = d.date === todayStr;
+            const dt = new Date(`${d.date}T12:00:00`);
             return (
               <button
                 key={d.id}
+                data-date={d.date}
                 onClick={() => setSelectedDate(d.date)}
-                className={`min-w-[60px] p-2 rounded-xl flex flex-col items-center justify-center border transition-all ${isSelected ? "bg-blue-500/20 border-blue-400 scale-105" : "bg-surface border-white/10"}`}
+                className={`relative min-w-[60px] p-2 rounded-xl flex flex-col items-center justify-center border transition-all ${isSelected ? "bg-blue-500/20 border-blue-400 scale-105" : isToday ? "bg-surface border-blue-400/40" : "bg-surface border-white/10"}`}
               >
+                {isToday && (
+                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-400" />
+                )}
                 <span className={`text-[10px] uppercase font-bold ${isSelected ? "text-blue-300" : "text-muted"}`}>{dt.toLocaleDateString(locale === "ru" ? "ru" : "en", { weekday: "short" })}</span>
                 <span className="text-lg font-bold text-foreground my-0.5">{dt.getDate()}</span>
                 <span className="text-[9px] uppercase text-muted">{dt.toLocaleDateString(locale === "ru" ? "ru" : "en", { month: "short" })}</span>
@@ -622,7 +675,7 @@ export function BarberCalendarManager() {
         <div className="bg-surface/80 border border-white/10 rounded-2xl p-4 shadow-lg flex flex-col min-h-[50vh]">
           <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3 shrink-0">
             <div className="flex items-center gap-3">
-              <h2 className="text-lg font-bold text-foreground">{new Date(selectedDate).toLocaleDateString(locale === "ru" ? "ru" : "en", { weekday: "long", day: "numeric", month: "long" })}</h2>
+              <h2 className="text-lg font-bold text-foreground">{new Date(`${selectedDate}T12:00:00`).toLocaleDateString(locale === "ru" ? "ru" : "en", { weekday: "long", day: "numeric", month: "long" })}</h2>
               {isDayOpen ? <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded font-bold">ОТКРЫТ</span> : <span className="text-[10px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded font-bold">ЗАКРЫТ</span>}
             </div>
           </div>

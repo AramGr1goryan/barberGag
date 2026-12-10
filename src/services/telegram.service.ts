@@ -10,14 +10,11 @@ function escapeHtml(text: string | null | undefined): string {
     .replace(/>/g, "&gt;");
 }
 
-const FALLBACK_BOT_TOKEN = "8759445377:AAHlFEiEgsVsNNOv0DVbWtwCe1YV2x2KSB8";
-
 export class TelegramService {
   private botToken: string;
 
   constructor() {
-    this.botToken =
-      (process.env.TELEGRAM_BOT_TOKEN || "").trim().replace(/^"|"$/g, "") || FALLBACK_BOT_TOKEN;
+    this.botToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim().replace(/^"|"$/g, "");
   }
 
   private async postSend(token: string, cid: string, text: string) {
@@ -61,19 +58,21 @@ export class TelegramService {
     }
 
     // 3. Auto-detect from getUpdates
-    try {
-      const res = await fetch(`https://api.telegram.org/bot${this.botToken}/getUpdates`, { cache: "no-store" });
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.result) && data.result.length > 0) {
-        for (const item of data.result) {
-          const chat = item?.message?.chat;
-          if (chat?.id) {
-            ids.add(String(chat.id));
+    if (this.botToken) {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${this.botToken}/getUpdates`, { cache: "no-store" });
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.result) && data.result.length > 0) {
+          for (const item of data.result) {
+            const chat = item?.message?.chat;
+            if (chat?.id) {
+              ids.add(String(chat.id));
+            }
           }
         }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
     }
 
     return Array.from(ids);
@@ -126,6 +125,13 @@ export class TelegramService {
     text: string,
     targetChatId?: string
   ): Promise<{ success: boolean; error?: string; sentCount?: number }> {
+    if (!this.botToken) {
+      return {
+        success: false,
+        error: "TELEGRAM_BOT_TOKEN is not configured",
+      };
+    }
+
     const chatIds = targetChatId
       ? targetChatId.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean)
       : await this.getAllChatIds();
@@ -144,12 +150,6 @@ export class TelegramService {
       chatIds.map(async (cid) => {
         try {
           let data = await this.postSend(this.botToken, cid, text);
-          // Env token invalid (e.g. wrong value on Vercel) -> retry with working token
-          if (!data.ok && (data.error_code === 401 || data.error_code === 404) && this.botToken !== FALLBACK_BOT_TOKEN) {
-            console.error("Telegram env token rejected, using fallback token");
-            this.botToken = FALLBACK_BOT_TOKEN;
-            data = await this.postSend(this.botToken, cid, text);
-          }
           // HTML parse error -> resend as plain text
           if (!data.ok && data.error_code === 400 && /parse/i.test(data.description || "")) {
             data = await this.postSend(this.botToken, cid, text.replace(/<[^>]+>/g, ""));

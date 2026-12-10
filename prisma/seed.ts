@@ -6,8 +6,14 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding database with luxury barbershop initial state...");
 
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const clientPassword = process.env.SEED_CLIENT_PASSWORD;
+  if (!adminPassword || !clientPassword) {
+    throw new Error("Set SEED_ADMIN_PASSWORD and SEED_CLIENT_PASSWORD in .env before running seed");
+  }
+
   // 1. Admin User
-  const adminPasswordHash = await bcrypt.hash("Admin123!", 10);
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
   const admin = await prisma.user.upsert({
     where: { phone: "+37491000001" },
     update: { name: "Գագիկ Ղամբարյան" },
@@ -29,7 +35,7 @@ async function main() {
   console.log("Admin created:", admin.email);
 
   // 2. Demo Customer User
-  const clientPasswordHash = await bcrypt.hash("Client123!", 10);
+  const clientPasswordHash = await bcrypt.hash(clientPassword, 10);
   const client = await prisma.user.upsert({
     where: { phone: "+37491000002" },
     update: {},

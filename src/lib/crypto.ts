@@ -1,8 +1,21 @@
 import crypto from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 
-const AUTH_SECRET = process.env.AUTH_SECRET || "luxury_barbershop_production_secret_key_32bytes_min_length_value";
-const encodedSecret = new TextEncoder().encode(AUTH_SECRET);
+let ephemeralDevSecret: Uint8Array | null = null;
+
+function getEncodedSecret(): Uint8Array {
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (secret) {
+    return new TextEncoder().encode(secret);
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET environment variable is required in production");
+  }
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = crypto.randomBytes(32);
+  }
+  return ephemeralDevSecret;
+}
 
 export interface UserSessionPayload {
   userId: string;
@@ -55,7 +68,7 @@ export async function createAuthToken(payload: UserSessionPayload): Promise<stri
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("30d")
-    .sign(encodedSecret);
+    .sign(getEncodedSecret());
 }
 
 /**
@@ -63,7 +76,7 @@ export async function createAuthToken(payload: UserSessionPayload): Promise<stri
  */
 export async function verifyAuthToken(token: string): Promise<UserSessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, encodedSecret, {
+    const { payload } = await jwtVerify(token, getEncodedSecret(), {
       algorithms: ["HS256"],
     });
     return payload as unknown as UserSessionPayload;

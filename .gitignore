@@ -30,7 +30,8 @@ lerna-debug.log*
 
 # local env files
 .env
-.env*.local
+.env.*
+!.env.example
 
 # vercel & cache
 .vercel
