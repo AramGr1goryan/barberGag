@@ -1,4 +1,5 @@
 import React from "react";
+import Script from "next/script";
 import { cookies } from "next/headers";
 import { authService } from "@/services/auth.service";
 import { AdminI18nProvider } from "@/context/AdminI18nContext";
@@ -33,6 +34,10 @@ export default async function AdminLayout({
 
   return (
     <AdminI18nProvider initialLocale={initialLocale}>
+      <Script
+        src="https://telegram.org/js/telegram-web-app.js"
+        strategy="afterInteractive"
+      />
       <div className="min-h-screen flex bg-[#14161f] text-foreground relative overflow-hidden">
         {/* Main Workspace with sticky top bar */}
         <div className="flex-1 flex flex-col min-w-0 relative z-10 w-full">

@@ -22,12 +22,14 @@ export async function GET(req: NextRequest) {
     const isLite = searchParams.get("lite") === "true";
 
     // 1. Fetch all open days (from past 7 days to next 60 days)
-    const today = new Date();
-    today.setDate(today.getDate() - 7);
-    const pastCutoff = today.toISOString().split("T")[0];
+    const todayYerevanStr = getCurrentYerevanDateString();
+    const todayDt = new Date(`${todayYerevanStr}T12:00:00Z`);
+    todayDt.setUTCDate(todayDt.getUTCDate() - 7);
+    const pastCutoff = todayDt.toISOString().split("T")[0];
 
     let openDays: any[] = [];
     let services: any[] = [];
+    let recentClients: { name: string; phone: string }[] = [];
 
     if (!isLite) {
       const openDaysRecords = await prisma.availabilityDay.findMany({
@@ -80,6 +82,32 @@ export async function GET(req: NextRequest) {
           id: true, nameRu: true, nameHy: true, nameEn: true, priceMinorUnits: true, durationMinutes: true,
         },
       });
+
+      const recentBookings = await prisma.booking.findMany({
+        where: {
+          status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 80,
+        select: {
+          guestName: true,
+          guestPhone: true,
+          guestRealPhone: true,
+        },
+      });
+
+      const seenClients = new Set<string>();
+      for (const rb of recentBookings) {
+        const name = (rb.guestName || "").trim();
+        const phone = (rb.guestRealPhone || rb.guestPhone || "").trim();
+        if (!name || name === "Клиент" || name === "Client") continue;
+        const cleanPhone = phone === "—" || phone === "+374" ? "" : phone;
+        const key = `${name.toLowerCase()}|${cleanPhone}`;
+        if (seenClients.has(key)) continue;
+        seenClients.add(key);
+        recentClients.push({ name, phone: cleanPhone });
+        if (recentClients.length >= 25) break;
+      }
     }
 
     // 3. If a specific date is requested, get its full details, slots, and bookings
@@ -125,6 +153,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       openDays,
       services,
+      recentClients,
       selectedDayDetails,
       breakStartTime: breakInfo.globalBreakStartTime,
       dayBreakStartTime: breakInfo.breakStartTime,
@@ -210,7 +239,7 @@ export async function POST(req: NextRequest) {
     // 2. Manual Client Booking by Barber
     
     if (action === "editManualBooking") {
-      const { bookingId, date, startTime, durationMinutes, guestName, guestPhone, serviceId, serviceName, price } = body;
+      const { bookingId, date, startTime, durationMinutes, guestName, guestPhone, serviceId, serviceName, price, notes, serviceItems } = body;
       
       const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { slots: true, items: true } });
       if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
@@ -225,7 +254,7 @@ export async function POST(req: NextRequest) {
 
       const [startH, startM] = startTime.split(":").map(Number);
       const startTotalMin = startH * 60 + startM;
-      const durMin = Number(durationMinutes) || 60;
+      const durMin = Math.max(10, Math.min(240, Number(durationMinutes) || 60));
       const endTotalMin = startTotalMin + durMin;
       const endH = Math.floor(endTotalMin / 60).toString().padStart(2, "0");
       const endM = (endTotalMin % 60).toString().padStart(2, "0");
@@ -257,15 +286,43 @@ export async function POST(req: NextRequest) {
         createdSlotIds.push(slot.id);
       }
 
-      const priceMinor = Math.round(Number(price) * 100);
+      const priceMinor = Math.max(0, Math.round(Number(price) || 0));
       const finalServiceId = (serviceId && serviceId !== "CUSTOM") ? serviceId : null;
-      
+      const trimmedPhone = typeof guestPhone === "string" ? guestPhone.trim() : "";
+      const finalPhone = !trimmedPhone || trimmedPhone === "+374" ? "—" : trimmedPhone;
+      const finalNotes = typeof notes === "string" && notes.trim() ? notes.trim() : null;
+
+      const itemsToCreate = Array.isArray(serviceItems) && serviceItems.length > 0
+        ? serviceItems.map((it: any, idx: number) => ({
+            nameSnapshot: String(it.nameSnapshot || serviceName || "Услуга мастера"),
+            priceSnapshotMinor:
+              serviceItems.length === 1
+                ? priceMinor
+                : Math.max(0, Math.round(Number(it.priceSnapshotMinor) || 0)),
+            durationSnapshotMin:
+              serviceItems.length === 1
+                ? durMin
+                : Math.max(10, Math.round(Number(it.durationSnapshotMin) || durMin)),
+            itemType: "SERVICE",
+            serviceId: it.serviceId && it.serviceId !== "CUSTOM" ? String(it.serviceId) : (idx === 0 ? finalServiceId : null),
+          }))
+        : [
+            {
+              nameSnapshot: serviceName || "Услуга мастера",
+              priceSnapshotMinor: priceMinor,
+              durationSnapshotMin: durMin,
+              itemType: "SERVICE",
+              serviceId: finalServiceId,
+            },
+          ];
+
       // Update booking and disconnect old slots, connect new
       await prisma.booking.update({
         where: { id: bookingId },
         data: {
-          guestName: guestName || booking.guestName,
-          guestPhone: guestPhone || booking.guestPhone,
+          guestName: guestName?.trim() || booking.guestName,
+          guestPhone: finalPhone,
+          notes: finalNotes,
           date,
           startTime,
           endTime: calculatedEndTime,
@@ -276,17 +333,18 @@ export async function POST(req: NextRequest) {
           },
           items: {
             deleteMany: {},
-            create: [
-              {
-                nameSnapshot: serviceName || "Услуга мастера",
-                priceSnapshotMinor: priceMinor,
-                durationSnapshotMin: durMin,
-                itemType: "SERVICE",
-                serviceId: finalServiceId,
-              }
-            ]
+            create: itemsToCreate,
           }
         }
+      });
+
+      await adminService.logAudit({
+        actorId: session.userId === "env-admin" ? undefined : session.userId,
+        actorEmail: session.phone || session.userId,
+        action: "MANUAL_BOOKING_UPDATED",
+        entity: "Booking",
+        entityId: bookingId,
+        metadata: { date, startTime, guestName },
       });
 
       return NextResponse.json({ success: true });
@@ -302,20 +360,24 @@ export async function POST(req: NextRequest) {
         serviceName,
         serviceId,
         price = 0,
+        notes,
+        serviceItems,
       } = body;
 
       const bookingDate =
         date && /^\d{4}-\d{2}-\d{2}$/.test(date)
           ? date
-          : new Date().toISOString().split("T")[0];
+          : getCurrentYerevanDateString();
       const startT =
         startTime && /^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)
           ? startTime
           : "12:00";
       const finalGuestName = guestName?.trim() || "Клиент";
-      const finalGuestPhone = guestPhone?.trim() || "—";
+      const trimmedPhone = typeof guestPhone === "string" ? guestPhone.trim() : "";
+      const finalGuestPhone = !trimmedPhone || trimmedPhone === "+374" ? "—" : trimmedPhone;
+      const finalNotes = typeof notes === "string" && notes.trim() ? notes.trim() : null;
 
-      const durMin = Math.max(15, Math.min(240, Number(durationMinutes) || 60));
+      const durMin = Math.max(10, Math.min(240, Number(durationMinutes) || 60));
       const [startH, startM] = startT.split(":").map(Number);
       const startTotalMin = startH * 60 + startM;
       const endTotalMin = startTotalMin + durMin;
@@ -370,9 +432,33 @@ export async function POST(req: NextRequest) {
       // 3. Generate Booking Number
       const randomSuffix = Math.floor(1000 + Math.random() * 9000);
       const bookingNumber = `BK-${bookingDate.replace(/-/g, "")}-${randomSuffix}`;
-      const priceMinor = Math.round(Number(price) * 100);
+      const priceMinor = Math.max(0, Math.round(Number(price) || 0));
 
       const finalServiceId = (serviceId && serviceId !== "CUSTOM") ? serviceId : null;
+
+      const itemsToCreate = Array.isArray(serviceItems) && serviceItems.length > 0
+        ? serviceItems.map((it: any, idx: number) => ({
+            nameSnapshot: String(it.nameSnapshot || serviceName || "Услуга мастера"),
+            priceSnapshotMinor:
+              serviceItems.length === 1
+                ? priceMinor
+                : Math.max(0, Math.round(Number(it.priceSnapshotMinor) || 0)),
+            durationSnapshotMin:
+              serviceItems.length === 1
+                ? durMin
+                : Math.max(10, Math.round(Number(it.durationSnapshotMin) || durMin)),
+            itemType: "SERVICE",
+            serviceId: it.serviceId && it.serviceId !== "CUSTOM" ? String(it.serviceId) : (idx === 0 ? finalServiceId : null),
+          }))
+        : [
+            {
+              nameSnapshot: serviceName || "Услуга мастера",
+              priceSnapshotMinor: priceMinor,
+              durationSnapshotMin: durMin,
+              itemType: "SERVICE",
+              serviceId: finalServiceId,
+            },
+          ];
 
       // 4. Create Booking (past dates auto-complete to COMPLETED immediately)
       const todayYerevanStr = getCurrentYerevanDateString();
@@ -384,6 +470,7 @@ export async function POST(req: NextRequest) {
           bookingNumber,
           guestName: finalGuestName,
           guestPhone: finalGuestPhone,
+          notes: finalNotes,
           date: bookingDate,
           startTime: startT,
           endTime: calculatedEndTime,
@@ -394,15 +481,7 @@ export async function POST(req: NextRequest) {
             connect: createdSlotIds.map(id => ({ id }))
           },
           items: {
-            create: [
-              {
-                nameSnapshot: serviceName || "Услуга мастера",
-                priceSnapshotMinor: priceMinor,
-                durationSnapshotMin: durMin,
-                itemType: "SERVICE",
-                serviceId: finalServiceId,
-              },
-            ],
+            create: itemsToCreate,
           },
         },
         include: {

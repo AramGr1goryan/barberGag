@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Scissors } from "lucide-react";
 
 const PRELOADER_FLAKES = [
@@ -16,10 +17,16 @@ const PRELOADER_FLAKES = [
 ];
 
 export function NewYearPreloader() {
+  const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin");
   const [isExiting, setIsExiting] = useState(false);
-  const [isMounted, setIsMounted] = useState(true);
+  const [isMounted, setIsMounted] = useState(!isAdminRoute);
 
   useEffect(() => {
+    if (isAdminRoute) {
+      setIsMounted(false);
+      return;
+    }
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const displayMs = reducedMotion ? 180 : 850;
     const fadeMs = reducedMotion ? 120 : 320;
@@ -54,9 +61,9 @@ export function NewYearPreloader() {
       clearTimeout(exitTimer);
       clearTimeout(unmountTimer);
     };
-  }, []);
+  }, [isAdminRoute]);
 
-  if (!isMounted) return null;
+  if (isAdminRoute || !isMounted) return null;
 
   return (
     <div

@@ -101,7 +101,7 @@ function ToastContainer({
 
   return (
     <div
-      className="fixed top-4 right-4 left-4 sm:left-auto sm:w-[420px] z-[99999] flex flex-col gap-2.5 pointer-events-none transition-all duration-300"
+      className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] right-4 left-4 sm:left-auto sm:w-[420px] z-[99999] flex flex-col gap-2.5 pointer-events-none transition-all duration-300"
       role="region"
       aria-label="Notifications"
     >
@@ -120,18 +120,18 @@ function ToastCard({ toast, onRemove }: { toast: ToastItem; onRemove: () => void
   const colorStyles = isError
     ? "bg-rose-950/90 border-rose-500/40 text-rose-100 shadow-[0_12px_40px_rgba(244,63,94,0.2)]"
     : isSuccess
-    ? "bg-emerald-950/90 border-emerald-500/40 text-emerald-100 shadow-[0_12px_40px_rgba(16,185,129,0.2)]"
-    : isWarning
-    ? "bg-amber-950/90 border-amber-500/40 text-amber-100 shadow-[0_12px_40px_rgba(245,158,11,0.2)]"
-    : "bg-zinc-900/90 border-zinc-700/60 text-zinc-100 shadow-[0_12px_40px_rgba(0,0,0,0.5)]";
+      ? "bg-emerald-950/90 border-emerald-500/40 text-emerald-100 shadow-[0_12px_40px_rgba(16,185,129,0.2)]"
+      : isWarning
+        ? "bg-amber-950/90 border-amber-500/40 text-amber-100 shadow-[0_12px_40px_rgba(245,158,11,0.2)]"
+        : "bg-zinc-900/90 border-zinc-700/60 text-zinc-100 shadow-[0_12px_40px_rgba(0,0,0,0.5)]";
 
   const iconColor = isError
     ? "text-rose-400"
     : isSuccess
-    ? "text-emerald-400"
-    : isWarning
-    ? "text-amber-400"
-    : "text-blue-400";
+      ? "text-emerald-400"
+      : isWarning
+        ? "text-amber-400"
+        : "text-blue-400";
 
   return (
     <div
