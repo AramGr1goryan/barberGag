@@ -56,22 +56,83 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-        {/* Brand Logo */}
+        {/* Brand Logo — Festive New Year Edition */}
         <Link
           href={`/${locale}`}
-          className="flex items-center space-x-2.5 group focus:outline-none"
+          className="relative inline-flex items-center gap-3.5 sm:gap-4 px-2.5 sm:px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-[#2c1015]/85 via-[#1c161d]/85 to-[#141a24]/85 border border-amber-300/25 shadow-[0_6px_26px_rgba(220,38,38,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] hover:border-amber-300/45 hover:shadow-[0_6px_30px_rgba(220,38,38,0.26)] transition-all duration-300 group focus:outline-none"
         >
-          <div className="w-8 h-8 rounded-none border border-accent/60 bg-surface flex items-center justify-center text-accent group-hover:border-accent transition-colors">
-            <Scissors className="w-4 h-4 transform -rotate-45" />
+          {/* Subtle top frost & warm fairy-light dots */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 -top-[1px] h-[1px] bg-gradient-to-r from-transparent via-white/50 to-transparent"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-0.5 right-6 flex items-center gap-3"
+          >
+            <span className="w-1 h-1 rounded-full bg-amber-300 shadow-[0_0_6px_#fcd34d] animate-pulse" />
+            <span className="w-1 h-1 rounded-full bg-red-400 shadow-[0_0_6px_#f87171] animate-pulse" style={{ animationDelay: "0.6s" }} />
+            <span className="w-1 h-1 rounded-full bg-sky-200 shadow-[0_0_6px_#bae6fd] animate-pulse" style={{ animationDelay: "1.2s" }} />
+          </span>
+
+          {/* Scissors Crest with Santa Hat on right corner */}
+          <div className="relative w-8 h-8 sm:w-9 sm:h-9 shrink-0">
+            <div className="relative w-full h-full rounded-xl overflow-hidden border border-red-400/45 bg-gradient-to-br from-[#3b1219] via-[#1c1419] to-[#11131a] flex items-center justify-center text-amber-200 shadow-[0_0_16px_rgba(220,38,38,0.25),inset_0_1px_0_rgba(255,255,255,0.18)] group-hover:border-amber-300/70 transition-colors">
+              {/* Tiny inner snow speckles */}
+              <span aria-hidden="true" className="absolute top-1.5 left-1.5 w-1 h-1 rounded-full bg-white/70" />
+              <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 w-0.5 h-0.5 rounded-full bg-white/50" />
+              <Scissors className="w-4 h-4 transform -rotate-45 relative z-10 drop-shadow-[0_0_8px_rgba(253,230,138,0.45)]" />
+            </div>
+
+            {/* Santa Hat SVG perched on top-right corner */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 40 36"
+              className="absolute -top-3.5 -right-2.5 w-7 h-7 sm:w-8 sm:h-8 rotate-[14deg] drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)] pointer-events-none z-20 transition-transform duration-300 group-hover:rotate-[8deg] group-hover:scale-105"
+            >
+              <defs>
+                <linearGradient id="santaHatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#ff5a5f" />
+                  <stop offset="55%" stopColor="#dc2626" />
+                  <stop offset="100%" stopColor="#881337" />
+                </linearGradient>
+                <linearGradient id="santaHatFur" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#ffffff" />
+                  <stop offset="100%" stopColor="#cbd5e1" />
+                </linearGradient>
+              </defs>
+              {/* Red hat body */}
+              <path
+                d="M7 22C8 11 16 4 27 5C31 5.4 34 7.5 34.5 10.5C32 9.5 29 10.5 28 13C26.5 16.5 28 20 28 22H7Z"
+                fill="url(#santaHatRed)"
+              />
+              {/* Subtle highlight on hat fold */}
+              <path
+                d="M11 18C12.5 11.5 17.5 7.5 24.5 7.5"
+                stroke="#fca5a5"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                fill="none"
+                opacity="0.55"
+              />
+              {/* Fluffy white fur brim */}
+              <rect
+                x="4.5"
+                y="20.5"
+                width="25"
+                height="6.2"
+                rx="3.1"
+                fill="url(#santaHatFur)"
+              />
+              {/* Fluffy pom-pom */}
+              <circle cx="34.5" cy="11.5" r="3.8" fill="url(#santaHatFur)" />
+            </svg>
           </div>
-          <div className="flex flex-col">
-            <span className="font-display tracking-[0.2em] text-sm sm:text-base font-bold text-foreground group-hover:text-accent transition-colors uppercase">
-              GAGIK GHAMBARYAN
-            </span>
-            <span className="text-[9px] tracking-[0.3em] text-muted-foreground uppercase font-mono">
-              Bespoke Barber
-            </span>
-          </div>
+
+          {/* Brand Wordmark */}
+          <span className="font-display tracking-[0.14em] sm:tracking-[0.2em] text-[12px] sm:text-base font-bold bg-gradient-to-r from-white via-[#fde68a] to-white bg-clip-text text-transparent group-hover:from-[#fde68a] group-hover:via-white group-hover:to-[#fde68a] transition-all duration-300 uppercase whitespace-nowrap">
+            GAGIK GHAMBARYAN
+          </span>
         </Link>
 
         {/* Desktop Navigation Links */}
