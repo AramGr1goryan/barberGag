@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useAdminI18n } from "@/context/AdminI18nContext";
-import { ADMIN_LOCALES, ADMIN_LOCALE_LABELS } from "@/i18n/admin";
 import { useToast } from "@/context/ToastContext";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { AdminLanguageSwitcher } from "./AdminLanguageSwitcher";
 import {
   ConfirmSheet,
   DayActionsSheet,
@@ -46,8 +46,6 @@ import {
   GanttChart,
   Lock,
   Sparkles,
-  Pencil,
-  StickyNote,
 } from "lucide-react";
 import { motion, useAnimation, useDragControls } from "framer-motion";
 import Link from "next/link";
@@ -369,7 +367,7 @@ function DayContentSkeleton() {
 }
 
 export function BarberCalendarManager() {
-  const { t, locale, setLocale } = useAdminI18n();
+  const { t, locale } = useAdminI18n();
   const toast = useToast();
 
   const todayStr = getCurrentYerevanDateString();
@@ -384,6 +382,8 @@ export function BarberCalendarManager() {
   const dayStripRef = useRef<HTMLDivElement>(null);
   const hasScrolledToInitialDay = useRef(false);
   const dateJumpInputRef = useRef<HTMLInputElement>(null);
+  const timeStripRef = useRef<HTMLDivElement>(null);
+  const sheetDragControls = useDragControls();
 
   const [openDays, setOpenDays] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
@@ -415,12 +415,7 @@ export function BarberCalendarManager() {
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [isCustomService, setIsCustomService] = useState(false);
   const [servicePriceInput, setServicePriceInput] = useState("0");
-  const [isDateTimeExpanded, setIsDateTimeExpanded] = useState(false);
-  const [openedFromSpecificSlot, setOpenedFromSpecificSlot] = useState(false);
-  const [isPriceEditorOpen, setIsPriceEditorOpen] = useState(false);
-  const [isNotesEditorOpen, setIsNotesEditorOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const sheetDragControls = useDragControls();
 
   // Bottom sheets state
   const [isActionsSheetOpen, setIsActionsSheetOpen] = useState(false);
@@ -546,6 +541,35 @@ export function BarberCalendarManager() {
       window.removeEventListener("focus", refreshIfStale);
     };
   }, [selectedDate, fetchData]);
+
+  // Auto-scroll free time chips strip inside the booking sheet to the selected bookingTime
+  useEffect(() => {
+    if (!isManualBookingOpen || !bookingTime) return;
+    requestAnimationFrame(() => {
+      const container = timeStripRef.current;
+      if (!container) return;
+      const chip = container.querySelector<HTMLElement>(
+        `[data-slot-time="${bookingTime}"]`
+      );
+      if (!chip) return;
+      const containerRect = container.getBoundingClientRect();
+      const chipRect = chip.getBoundingClientRect();
+      const targetLeft =
+        container.scrollLeft +
+        (chipRect.left - containerRect.left) -
+        (container.clientWidth - chipRect.width) / 2;
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+    });
+  }, [isManualBookingOpen, bookingTime]);
+
+  const handleInputFocusScroll = (
+    e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const el = e.currentTarget;
+    setTimeout(() => {
+      el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    }, 220);
+  };
 
   // Ensure selectedDate always appears in horizontal day strip even if closed
   const stripDays = useMemo(() => {
@@ -1249,16 +1273,11 @@ export function BarberCalendarManager() {
       setCustomServicePrice("");
       setServicePriceInput(String(task.totalPriceMinorUnits ?? 0));
     }
-    setOpenedFromSpecificSlot(true);
-    setIsDateTimeExpanded(false);
-    setIsPriceEditorOpen(false);
-    setIsNotesEditorOpen(Boolean(task.notes && String(task.notes).trim()));
     setIsManualBookingOpen(true);
   };
 
   const openForm = (time: string = "") => {
     tgHapticImpact("light");
-    const hasSpecificSlot = Boolean(time);
     const defaultTime =
       time ||
       visibleAvailableSlots[0]?.startTime ||
@@ -1276,10 +1295,6 @@ export function BarberCalendarManager() {
     setIsCustomService(false);
     setBookingDuration(60);
     setServicePriceInput("0");
-    setOpenedFromSpecificSlot(hasSpecificSlot);
-    setIsDateTimeExpanded(false);
-    setIsPriceEditorOpen(false);
-    setIsNotesEditorOpen(false);
     setIsManualBookingOpen(true);
   };
 
@@ -1543,19 +1558,7 @@ export function BarberCalendarManager() {
                 />
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  tgHapticSelection();
-                  const idx = ADMIN_LOCALES.indexOf(locale);
-                  const next = ADMIN_LOCALES[(idx + 1) % ADMIN_LOCALES.length];
-                  setLocale(next);
-                }}
-                className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-mono font-bold text-accent tracking-wider uppercase transition-colors shrink-0"
-                title={ADMIN_LOCALE_LABELS[locale].full}
-              >
-                {ADMIN_LOCALE_LABELS[locale].short}
-              </button>
+              <AdminLanguageSwitcher compact />
             </div>
           </div>
 
@@ -2179,7 +2182,7 @@ export function BarberCalendarManager() {
         </div>
       </div>
 
-      {/* Create / Edit Manual Booking Bottom Sheet (1-screen mobile layout) */}
+      {/* Create / Edit Manual Booking Bottom Sheet */}
       {isManualBookingOpen && (
         <div
           className="fixed inset-0 z-[115] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4"
@@ -2200,14 +2203,14 @@ export function BarberCalendarManager() {
             className="relative w-full sm:max-w-md max-h-[92dvh] flex flex-col bg-[#1b1e29] border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Draggable Sheet Header */}
+            {/* Draggable Sticky Sheet Header */}
             <div
               onPointerDown={(e) => sheetDragControls.start(e)}
               className="px-4 pt-2.5 pb-2.5 border-b border-white/10 shrink-0 touch-none cursor-grab active:cursor-grabbing"
             >
               <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5 sm:hidden" />
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base sm:text-lg font-bold text-white">
                   {editingBookingId
                     ? locale === "ru"
                       ? "Редактировать запись"
@@ -2227,150 +2230,235 @@ export function BarberCalendarManager() {
               </div>
             </div>
 
-            {/* Form Body — fits 1 iPhone screen without scroll in common flow */}
+            {/* Scrollable Form Body (compact vertical rhythm preserving familiar order) */}
             <form
               id="manual-booking-form"
               onSubmit={onSubmitBooking}
               className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5"
             >
-              {/* 1. Compact Date • Time • Duration Summary Pill */}
-              <div className="bg-[#14161f] border border-white/10 rounded-2xl overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => {
-                    tgHapticSelection();
-                    setIsDateTimeExpanded((v) => !v);
-                  }}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-white/[0.02] transition-colors"
-                >
-                  <div className="flex items-center gap-1.5 min-w-0 text-xs font-mono text-white truncate">
-                    <Clock className="w-3.5 h-3.5 text-accent shrink-0" />
-                    <span className="font-semibold text-zinc-200 capitalize">
-                      {bookingDate
-                        ? new Date(`${bookingDate}T12:00:00`).toLocaleDateString(
-                            dateLocaleTag,
-                            { day: "numeric", month: "short" }
-                          )
-                        : ""}
-                    </span>
-                    <span className="text-zinc-500">•</span>
-                    <span className="font-bold text-accent">
-                      {bookingTime || "12:00"}–
-                      {addMinutesToTime(bookingTime || "12:00", bookingDuration || 60)}
-                    </span>
-                    <span className="text-zinc-500">•</span>
-                    <span className="text-zinc-300">
-                      {bookingDuration || 60}{" "}
-                      {locale === "ru" ? "мин" : locale === "hy" ? "ր" : "m"}
+              {/* 1. Quick Available Time Chips (when bookingDate === selectedDate) */}
+              {bookingDate === selectedDate && visibleAvailableSlots.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-[11px] text-zinc-400 font-medium flex items-center gap-1.5">
+                    <Clock className="w-3 h-3 text-accent" />
+                    <span>
+                      {locale === "ru"
+                        ? "Свободное время:"
+                        : locale === "hy"
+                          ? "Ազատ ժամեր՝"
+                          : "Available times:"}
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-accent shrink-0 inline-flex items-center gap-0.5">
-                    {isDateTimeExpanded
-                      ? locale === "ru"
-                        ? "Готово"
-                        : locale === "hy"
-                          ? "Փակել"
-                          : "Done"
-                      : locale === "ru"
-                        ? "Изм."
-                        : locale === "hy"
-                          ? "Փոխել"
-                          : "Edit"}
-                    {isDateTimeExpanded ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </span>
-                </button>
-
-                {/* Quick Free-Time Chips when opened from general "+" button */}
-                {!openedFromSpecificSlot &&
-                  !editingBookingId &&
-                  !isDateTimeExpanded &&
-                  bookingDate === selectedDate &&
-                  visibleAvailableSlots.length > 0 && (
-                    <div className="relative px-2.5 pb-2 pt-0.5 border-t border-white/[0.06]">
-                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6">
-                        {visibleAvailableSlots.slice(0, 24).map((slot) => (
-                          <button
-                            key={slot.id}
-                            type="button"
-                            onClick={() => {
-                              tgHapticSelection();
-                              setBookingTime(slot.startTime);
-                            }}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-mono border shrink-0 transition-colors ${
-                              bookingTime === slot.startTime
-                                ? "bg-accent text-accent-foreground border-accent font-bold"
-                                : "bg-[#1b1e29] border-white/10 text-zinc-300"
-                            }`}
-                          >
-                            {slot.startTime}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="pointer-events-none absolute right-2 top-0 bottom-2 w-6 bg-gradient-to-l from-[#14161f] to-transparent" />
+                  <div className="relative">
+                    <div
+                      ref={timeStripRef}
+                      className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pr-6"
+                    >
+                      {visibleAvailableSlots.map((slot) => (
+                        <button
+                          key={slot.id}
+                          data-slot-time={slot.startTime}
+                          type="button"
+                          onClick={() => {
+                            tgHapticSelection();
+                            setBookingTime(slot.startTime);
+                          }}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-mono border shrink-0 transition-colors ${
+                            bookingTime === slot.startTime
+                              ? "bg-accent text-accent-foreground border-accent font-bold"
+                              : "bg-[#14161f] border-white/10 text-zinc-300"
+                          }`}
+                        >
+                          {slot.startTime}
+                        </button>
+                      ))}
                     </div>
-                  )}
+                    <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-7 bg-gradient-to-l from-[#1b1e29] to-transparent" />
+                  </div>
+                </div>
+              )}
 
-                {/* Expanded Date / Time / Duration Controls */}
-                {isDateTimeExpanded && (
-                  <div className="px-3 pb-3 pt-2 border-t border-white/10 space-y-2 animate-in fade-in duration-150">
-                    <input
-                      type="date"
-                      required
-                      value={bookingDate}
-                      onChange={(e) => setBookingDate(e.target.value)}
-                      className="w-full bg-[#1b1e29] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="time"
-                        required
-                        value={bookingTime}
-                        onChange={(e) => setBookingTime(e.target.value)}
-                        className="w-full bg-[#1b1e29] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
-                      />
-                      <select
-                        required
-                        value={bookingDuration}
-                        onChange={(e) => setBookingDuration(Number(e.target.value))}
-                        className="w-full bg-[#1b1e29] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
-                      >
-                        <option value={0} disabled>
-                          {locale === "ru"
-                            ? "Длительность"
-                            : locale === "hy"
-                              ? "Տևողություն"
-                              : "Duration"}
+              {/* 2. Date / Time / Duration */}
+              <div className="space-y-2">
+                <input
+                  type="date"
+                  required
+                  value={bookingDate}
+                  onChange={(e) => setBookingDate(e.target.value)}
+                  className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="time"
+                    required
+                    value={bookingTime}
+                    onChange={(e) => setBookingTime(e.target.value)}
+                    className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
+                  />
+                  <select
+                    required
+                    value={bookingDuration}
+                    onChange={(e) => setBookingDuration(Number(e.target.value))}
+                    className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
+                  >
+                    <option value={0} disabled>
+                      {locale === "ru"
+                        ? "Длительность"
+                        : locale === "hy"
+                          ? "Տևողություն"
+                          : "Duration"}
+                    </option>
+                    {[10, 15, 20, 30, 45, 60, 90, 120, 150, 180].map((m) => (
+                      <option key={m} value={m}>
+                        {m} {locale === "ru" ? "мин" : locale === "hy" ? "ր" : "min"}
+                      </option>
+                    ))}
+                    {![0, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180].includes(
+                      bookingDuration
+                    ) &&
+                      bookingDuration > 0 && (
+                        <option value={bookingDuration}>
+                          {bookingDuration}{" "}
+                          {locale === "ru" ? "мин" : locale === "hy" ? "ր" : "min"}
                         </option>
-                        {[10, 15, 20, 30, 45, 60, 90, 120, 150, 180].map((m) => (
-                          <option key={m} value={m}>
-                            {m} {locale === "ru" ? "мин" : locale === "hy" ? "ր" : "min"}
-                          </option>
-                        ))}
-                        {![0, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180].includes(
-                          bookingDuration
-                        ) &&
-                          bookingDuration > 0 && (
-                            <option value={bookingDuration}>
-                              {bookingDuration}{" "}
-                              {locale === "ru" ? "мин" : locale === "hy" ? "ր" : "min"}
-                            </option>
-                          )}
-                      </select>
-                    </div>
-                  </div>
-                )}
+                      )}
+                  </select>
+                </div>
               </div>
 
-              {/* 2. Client Name & Phone (Top Priority!) + 1-Tap Recent Clients */}
+              {/* 3. Services Vertical List (custom dark/gold checkboxes; Custom Service moved to end) */}
+              <div className="space-y-1 max-h-[155px] overflow-y-auto no-scrollbar border border-white/10 rounded-2xl p-1.5 bg-[#14161f]">
+                {!isCustomService &&
+                  services.map((s) => {
+                    const isSelected = selectedServiceIds.includes(s.id);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isSelected}
+                        onClick={() => toggleService(s.id)}
+                        className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors ${
+                          isSelected
+                            ? "bg-accent/12 border border-accent/30"
+                            : "hover:bg-white/5 border border-transparent"
+                        }`}
+                      >
+                        <span
+                          className={`w-[18px] h-[18px] rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                            isSelected
+                              ? "bg-accent border-accent text-accent-foreground"
+                              : "border-white/25 bg-[#1b1e29]"
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                        </span>
+                        <div className="flex items-center justify-between gap-2 flex-1 min-w-0">
+                          <div className="min-w-0">
+                            <div className="text-sm text-white font-medium truncate">
+                              {getServiceLocalizedName(s)}
+                            </div>
+                            <div className="text-[11px] text-zinc-400">
+                              {s.durationMinutes}{" "}
+                              {locale === "ru" ? "мин" : locale === "hy" ? "ր" : "min"}
+                            </div>
+                          </div>
+                          <span className="text-xs font-mono font-bold text-accent shrink-0">
+                            {formatCurrency(s.priceMinorUnits, locale)}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={isCustomService}
+                  onClick={toggleCustom}
+                  className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors ${
+                    isCustomService
+                      ? "bg-accent/12 border border-accent/30"
+                      : "hover:bg-white/5 border border-transparent"
+                  }`}
+                >
+                  <span
+                    className={`w-[18px] h-[18px] rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                      isCustomService
+                        ? "bg-accent border-accent text-accent-foreground"
+                        : "border-white/25 bg-[#1b1e29]"
+                    }`}
+                  >
+                    {isCustomService && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
+                  <span className="text-sm text-white font-medium">
+                    {locale === "ru"
+                      ? "Своя услуга"
+                      : locale === "hy"
+                        ? "Այլ ծառայություն"
+                        : "Custom Service"}
+                  </span>
+                </button>
+              </div>
+
+              {/* 4. Custom service name or editable price */}
+              {isCustomService ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={customServiceName}
+                    onFocus={handleInputFocusScroll}
+                    onChange={(e) => setCustomServiceName(e.target.value)}
+                    placeholder={
+                      locale === "ru"
+                        ? "Название услуги"
+                        : locale === "hy"
+                          ? "Ծառայության անուն"
+                          : "Service name"
+                    }
+                    className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    value={customServicePrice}
+                    onFocus={handleInputFocusScroll}
+                    onChange={(e) => setCustomServicePrice(e.target.value)}
+                    placeholder={
+                      locale === "ru"
+                        ? "Цена (֏)"
+                        : locale === "hy"
+                          ? "Արժեք (֏)"
+                          : "Price (AMD)"
+                    }
+                    className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] font-mono text-white focus:border-accent outline-none"
+                  />
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 bg-[#14161f] border border-white/15 rounded-xl px-3 py-1.5 focus-within:border-accent">
+                  <span className="text-xs text-zinc-400 shrink-0">
+                    {t.barberCalendar.price}:
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    value={servicePriceInput}
+                    onFocus={handleInputFocusScroll}
+                    onChange={(e) => setServicePriceInput(e.target.value)}
+                    className="w-full bg-transparent text-[16px] font-mono font-bold text-white outline-none text-right"
+                  />
+                </div>
+              )}
+
+              {/* 5. Client Name & Phone + Always-Visible Recent Clients Chips */}
               <div className="space-y-1.5">
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={guestName}
+                    onFocus={handleInputFocusScroll}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder={t.barberCalendar.clientName}
                     className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white placeholder:text-zinc-500 focus:border-accent outline-none"
@@ -2380,6 +2468,7 @@ export function BarberCalendarManager() {
                     inputMode="tel"
                     autoComplete="tel"
                     value={guestPhone}
+                    onFocus={handleInputFocusScroll}
                     onChange={(e) => setGuestPhone(e.target.value)}
                     placeholder={t.barberCalendar.clientPhone}
                     className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] font-mono text-white placeholder:text-zinc-500 focus:border-accent outline-none"
@@ -2400,204 +2489,29 @@ export function BarberCalendarManager() {
                         className="px-2.5 py-1 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] text-zinc-200 shrink-0 active:scale-95 transition-transform"
                       >
                         {rc.name}
+                        {rc.phone ? ` • ${rc.phone}` : ""}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* 3. Services: 2-Column Custom Tap Cards (no native checkboxes, no nested scroll) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-400">
-                    {t.barberCalendar.selectService}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={toggleCustom}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-colors ${
-                      isCustomService
-                        ? "bg-accent text-accent-foreground border-accent font-bold"
-                        : "bg-white/[0.05] text-zinc-300 border-white/15 hover:border-white/30"
-                    }`}
-                  >
-                    +{" "}
-                    {locale === "ru"
-                      ? "Своя"
+              {/* 6. Notes Field */}
+              <div>
+                <textarea
+                  rows={2}
+                  value={bookingNotes}
+                  onFocus={handleInputFocusScroll}
+                  onChange={(e) => setBookingNotes(e.target.value)}
+                  placeholder={
+                    locale === "ru"
+                      ? "Заметка (пожелания, детали...)"
                       : locale === "hy"
-                        ? "Այլ"
-                        : "Custom"}
-                  </button>
-                </div>
-
-                {!isCustomService ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    {services.map((s) => {
-                      const isSelected = selectedServiceIds.includes(s.id);
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => toggleService(s.id)}
-                          className={`relative flex flex-col justify-between p-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] ${
-                            isSelected
-                              ? "bg-accent/15 border-accent shadow-[0_0_12px_rgba(197,168,128,0.16)]"
-                              : "bg-[#14161f] border-white/10 hover:border-white/25"
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-1.5">
-                            <span
-                              className={`text-xs font-semibold leading-snug line-clamp-2 ${
-                                isSelected ? "text-white" : "text-zinc-200"
-                              }`}
-                            >
-                              {getServiceLocalizedName(s)}
-                            </span>
-                            <span
-                              className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 border transition-colors ${
-                                isSelected
-                                  ? "bg-accent border-accent text-accent-foreground"
-                                  : "border-white/25 bg-transparent"
-                              }`}
-                            >
-                              {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                            </span>
-                          </div>
-                          <div className="mt-1.5 flex items-center justify-between gap-1 text-[11px] font-mono">
-                            <span className="text-zinc-400">
-                              {s.durationMinutes}
-                              {locale === "ru" ? "м" : locale === "hy" ? "ր" : "m"}
-                            </span>
-                            <span
-                              className={`font-bold ${
-                                isSelected ? "text-accent" : "text-zinc-200"
-                              }`}
-                            >
-                              {formatCurrency(s.priceMinorUnits, locale)}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={customServiceName}
-                      onChange={(e) => setCustomServiceName(e.target.value)}
-                      placeholder={
-                        locale === "ru"
-                          ? "Название услуги"
-                          : locale === "hy"
-                            ? "Ծառայության անուն"
-                            : "Service name"
-                      }
-                      className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] text-white focus:border-accent outline-none"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      inputMode="numeric"
-                      value={customServicePrice}
-                      onChange={(e) => setCustomServicePrice(e.target.value)}
-                      placeholder={
-                        locale === "ru"
-                          ? "Цена (֏)"
-                          : locale === "hy"
-                            ? "Արժեք (֏)"
-                            : "Price (AMD)"
-                      }
-                      className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] font-mono text-white focus:border-accent outline-none"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* 4. Optional Price Override & Notes (Progressive Disclosure) */}
-              <div className="space-y-2 pt-0.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {!isCustomService && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        tgHapticSelection();
-                        setIsPriceEditorOpen((v) => !v);
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-mono border transition-colors ${
-                        isPriceEditorOpen
-                          ? "bg-accent/15 border-accent/40 text-accent"
-                          : "bg-[#14161f] border-white/10 text-zinc-300 hover:border-white/25"
-                      }`}
-                    >
-                      <Pencil className="w-3 h-3" />
-                      <span>
-                        {locale === "ru"
-                          ? "Цена:"
-                          : locale === "hy"
-                            ? "Գին՝"
-                            : "Price:"}{" "}
-                        {formatCurrency(formPriceDisplay, locale)}
-                      </span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      tgHapticSelection();
-                      setIsNotesEditorOpen((v) => !v);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs border transition-colors ${
-                      isNotesEditorOpen || bookingNotes.trim()
-                        ? "bg-accent/15 border-accent/40 text-accent"
-                        : "bg-[#14161f] border-white/10 text-zinc-300 hover:border-white/25"
-                    }`}
-                  >
-                    <StickyNote className="w-3 h-3" />
-                    <span>
-                      {bookingNotes.trim()
-                        ? locale === "ru"
-                          ? "Заметка ✓"
-                          : locale === "hy"
-                            ? "Նշում ✓"
-                            : "Note ✓"
-                        : locale === "ru"
-                          ? "+ Заметка"
-                          : locale === "hy"
-                            ? "+ Նշում"
-                            : "+ Note"}
-                    </span>
-                  </button>
-                </div>
-
-                {!isCustomService && isPriceEditorOpen && (
-                  <input
-                    type="number"
-                    min={0}
-                    inputMode="numeric"
-                    value={servicePriceInput}
-                    onChange={(e) => setServicePriceInput(e.target.value)}
-                    placeholder={t.barberCalendar.price}
-                    className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-[16px] font-mono text-white focus:border-accent outline-none"
-                  />
-                )}
-
-                {isNotesEditorOpen && (
-                  <textarea
-                    rows={2}
-                    value={bookingNotes}
-                    onChange={(e) => setBookingNotes(e.target.value)}
-                    placeholder={
-                      locale === "ru"
-                        ? "Заметка (пожелания, детали...)"
-                        : locale === "hy"
-                          ? "Նշում (մանրամասներ...)"
-                          : "Notes (optional)..."
-                    }
-                    className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-accent outline-none resize-none"
-                  />
-                )}
+                        ? "Նշում (մանրամասներ...)"
+                        : "Notes (optional)..."
+                  }
+                  className="w-full bg-[#14161f] border border-white/15 rounded-xl px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-accent outline-none resize-none"
+                />
               </div>
             </form>
 
