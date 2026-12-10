@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { AdminLanguageSwitcher } from "./AdminLanguageSwitcher";
 import {
   ConfirmSheet,
-  DayActionsSheet,
   OpenHourSheet,
   BlockRangeSheet,
 } from "./barber-calendar/BarberCalendarSheets";
@@ -36,14 +35,9 @@ import {
   ChevronUp,
   Coffee,
   AlertTriangle,
-  RefreshCw,
-  Calendar,
-  MoreHorizontal,
   Phone,
   Copy,
   Clock,
-  List,
-  GanttChart,
   Lock,
   Sparkles,
 } from "lucide-react";
@@ -74,24 +68,6 @@ function getDateLocaleTag(locale: string): string {
   if (locale === "ru") return "ru-RU";
   if (locale === "hy") return "hy-AM";
   return "en-US";
-}
-
-function formatDurationShort(mins: number, locale: string): string {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  if (locale === "ru") {
-    if (h > 0 && m > 0) return `${h} ч ${m} мин`;
-    if (h > 0) return `${h} ч`;
-    return `${m} мин`;
-  }
-  if (locale === "hy") {
-    if (h > 0 && m > 0) return `${h} ժ ${m} ր`;
-    if (h > 0) return `${h} ժ`;
-    return `${m} ր`;
-  }
-  if (h > 0 && m > 0) return `${h}h ${m}m`;
-  if (h > 0) return `${h}h`;
-  return `${m}m`;
 }
 
 interface SwipeBookingProps {
@@ -171,10 +147,10 @@ function SwipeBooking({
   return (
     <div
       className={`relative overflow-hidden rounded-2xl border group bg-zinc-900 ${isLiveNow
-          ? "border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.12)]"
-          : isNextUp
-            ? "border-accent/45"
-            : "border-white/10"
+        ? "border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.12)]"
+        : isNextUp
+          ? "border-accent/45"
+          : "border-white/10"
         }`}
     >
       {/* Revealed swipe-delete background */}
@@ -185,8 +161,8 @@ function SwipeBooking({
         <div className="flex items-center gap-1.5">
           <Trash2
             className={`w-5 h-5 ${isDeleting
-                ? "animate-pulse scale-125 transition-transform"
-                : "transition-transform"
+              ? "animate-pulse scale-125 transition-transform"
+              : "transition-transform"
               }`}
           />
         </div>
@@ -201,10 +177,10 @@ function SwipeBooking({
         onDragEnd={handleDragEnd}
         animate={controls}
         className={`relative z-10 w-full flex items-start justify-between p-3 sm:p-3.5 transition-colors cursor-pointer touch-pan-y ${isDone
-            ? "bg-[#14241c]"
-            : isLiveNow
-              ? "bg-[#1a252c]"
-              : "bg-[#1d202c]"
+          ? "bg-[#14241c]"
+          : isLiveNow
+            ? "bg-[#1a252c]"
+            : "bg-[#1d202c]"
           }`}
         onClick={() => {
           if (!isOpen) {
@@ -229,8 +205,8 @@ function SwipeBooking({
           >
             <span
               className={`w-6 h-6 rounded-lg flex items-center justify-center border transition-colors ${isDone
-                  ? "bg-emerald-500 border-emerald-500 text-black"
-                  : "border-white/30 bg-white/[0.03]"
+                ? "bg-emerald-500 border-emerald-500 text-black"
+                : "border-white/30 bg-white/[0.03]"
                 }`}
             >
               <Check className={`w-4 h-4 ${isDone ? "opacity-100" : "opacity-30"}`} />
@@ -266,8 +242,8 @@ function SwipeBooking({
               {priceFormatted && (
                 <span
                   className={`text-xs font-mono font-bold shrink-0 px-2 py-0.5 rounded-lg ${isDone
-                      ? "bg-emerald-500/15 text-emerald-300"
-                      : "bg-white/[0.06] text-white"
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : "bg-white/[0.06] text-white"
                     }`}
                 >
                   {priceFormatted}
@@ -381,7 +357,6 @@ export function BarberCalendarManager() {
   const loadedDateRef = useRef<string | null>(null);
   const dayStripRef = useRef<HTMLDivElement>(null);
   const hasScrolledToInitialDay = useRef(false);
-  const dateJumpInputRef = useRef<HTMLInputElement>(null);
   const timeStripRef = useRef<HTMLDivElement>(null);
   const sheetDragControls = useDragControls();
 
@@ -392,11 +367,9 @@ export function BarberCalendarManager() {
   const [daySlots, setDaySlots] = useState<any[]>([]);
   const [isDayOpen, setIsDayOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadedDate, setLoadedDate] = useState<string | null>(null);
 
   // View controls
-  const [viewMode, setViewMode] = useState<"schedule" | "timeline">("schedule");
   const [isBreakExpanded, setIsBreakExpanded] = useState(false);
   const [showCompletedOnToday, setShowCompletedOnToday] = useState(false);
   const [showPastSlotsToday, setShowPastSlotsToday] = useState(false);
@@ -418,7 +391,6 @@ export function BarberCalendarManager() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Bottom sheets state
-  const [isActionsSheetOpen, setIsActionsSheetOpen] = useState(false);
   const [isOpenHourSheetOpen, setIsOpenHourSheetOpen] = useState(false);
   const [isBlockRangeSheetOpen, setIsBlockRangeSheetOpen] = useState(false);
   const [isSlotActionLoading, setIsSlotActionLoading] = useState(false);
@@ -458,14 +430,8 @@ export function BarberCalendarManager() {
 
   const fetchData = useCallback(
     async (date: string, forceFull = false, silent = false) => {
-      if (!silent) {
-        if (loadedDateRef.current !== date) {
-          setIsLoading(true);
-        } else {
-          setIsRefreshing(true);
-        }
-      } else {
-        setIsRefreshing(true);
+      if (!silent && loadedDateRef.current !== date) {
+        setIsLoading(true);
       }
 
       try {
@@ -514,7 +480,6 @@ export function BarberCalendarManager() {
         // ignore network hiccup
       } finally {
         setIsLoading(false);
-        setIsRefreshing(false);
       }
     },
     []
@@ -747,7 +712,6 @@ export function BarberCalendarManager() {
 
   const handleToggleDay = async (open: boolean) => {
     tgHapticImpact("medium");
-    setIsRefreshing(true);
     try {
       const res = await fetch("/api/admin/calendar", {
         method: "POST",
@@ -778,8 +742,6 @@ export function BarberCalendarManager() {
       await fetchData(selectedDate, true, true);
     } catch {
       tgHapticNotification("error");
-    } finally {
-      setIsRefreshing(false);
     }
   };
 
@@ -1154,14 +1116,6 @@ export function BarberCalendarManager() {
     () => activeBookings.filter((b) => b.status !== "COMPLETED"),
     [activeBookings]
   );
-  const dayTotalRevenue = useMemo(
-    () =>
-      activeBookings.reduce(
-        (sum, b) => sum + (Number(b.totalPriceMinorUnits) || 0),
-        0
-      ),
-    [activeBookings]
-  );
 
   const liveBookingId = useMemo(() => {
     if (selectedDate !== todayStr) return null;
@@ -1176,61 +1130,6 @@ export function BarberCalendarManager() {
     const found = pendingBookingsList.find((b) => b.startTime > nowYerevanTime);
     return found?.id || null;
   }, [pendingBookingsList, selectedDate, todayStr, nowYerevanTime]);
-
-  // Unified timeline entries (for "Таймлайн" view)
-  const timelineEntries = useMemo(() => {
-    const entries: Array<
-      | { kind: "booking"; startTime: string; task: any }
-      | { kind: "break"; startTime: string; endTime: string }
-      | { kind: "gap"; startTime: string; endTime: string; durationMin: number }
-    > = [];
-
-    for (const b of activeBookings) {
-      entries.push({ kind: "booking", startTime: b.startTime, task: b });
-    }
-
-    const breakStart = dayBreakTime;
-    const breakEnd = addMinutesToTime(breakStart, 30);
-    if (isDayOpen || activeBookings.length > 0) {
-      entries.push({ kind: "break", startTime: breakStart, endTime: breakEnd });
-    }
-
-    // Group contiguous available slots into timeline free windows
-    const sortedFree = [...visibleAvailableSlots].sort((a, b) =>
-      a.startTime.localeCompare(b.startTime)
-    );
-    let currentGap: { startTime: string; endTime: string } | null = null;
-    for (const slot of sortedFree) {
-      if (!currentGap) {
-        currentGap = { startTime: slot.startTime, endTime: slot.endTime };
-      } else if (currentGap.endTime === slot.startTime) {
-        currentGap.endTime = slot.endTime;
-      } else {
-        entries.push({
-          kind: "gap",
-          startTime: currentGap.startTime,
-          endTime: currentGap.endTime,
-          durationMin: timeToMin(currentGap.endTime) - timeToMin(currentGap.startTime),
-        });
-        currentGap = { startTime: slot.startTime, endTime: slot.endTime };
-      }
-    }
-    if (currentGap) {
-      entries.push({
-        kind: "gap",
-        startTime: currentGap.startTime,
-        endTime: currentGap.endTime,
-        durationMin: timeToMin(currentGap.endTime) - timeToMin(currentGap.startTime),
-      });
-    }
-
-    const kindPriority = { booking: 0, break: 1, gap: 2 };
-    return entries.sort((a, b) => {
-      const cmp = a.startTime.localeCompare(b.startTime);
-      if (cmp !== 0) return cmp;
-      return kindPriority[a.kind] - kindPriority[b.kind];
-    });
-  }, [activeBookings, visibleAvailableSlots, dayBreakTime, isDayOpen]);
 
   // Open form for edit / create
   const openFormForEdit = (task: any) => {
@@ -1476,709 +1375,516 @@ export function BarberCalendarManager() {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#14161f] flex flex-col">
-      {/* Sticky Top Header + Day Strip */}
-      <div className="sticky top-0 z-30 bg-[#14161f]/95 backdrop-blur-md border-b border-white/10 pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-2">
-        <div className="max-w-4xl mx-auto px-3 sm:px-6 space-y-2">
-          {/* Top Navigation & Quick Controls */}
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              href="/admin/analytics"
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-colors bg-white/5 px-2.5 py-1.5 rounded-xl border border-white/10 shrink-0"
+    <div className="fixed inset-0 z-[100] bg-[#14161f] overflow-y-auto">
+      <div className="max-w-4xl mx-auto space-y-3 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-[calc(env(safe-area-inset-top,0px)+12px)] px-3 sm:px-6 min-h-screen">
+        {/* Top Navigation */}
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/admin/analytics"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-300 hover:text-white transition-colors bg-white/5 px-3 py-1.5 rounded-xl border border-white/10 shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>
+              {locale === "ru"
+                ? "В основную админку"
+                : locale === "hy"
+                  ? "Վահանակ"
+                  : "To Main Admin"}
+            </span>
+          </Link>
+
+          {selectedDate !== todayStr && (
+            <button
+              type="button"
+              onClick={() => {
+                tgHapticSelection();
+                setSelectedDate(todayStr);
+              }}
+              className="inline-flex items-center gap-1 text-xs font-bold text-accent hover:text-white transition-colors bg-accent/15 hover:bg-accent/25 px-3 py-1.5 rounded-xl border border-accent/35 shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline sm:inline">
-                {locale === "ru"
-                  ? "Админка"
-                  : locale === "hy"
-                    ? "Վահանակ"
-                    : "Admin"}
-              </span>
-            </Link>
+              {locale === "ru"
+                ? "Сегодня"
+                : locale === "hy"
+                  ? "Այսօր"
+                  : "Today"}
+            </button>
+          )}
+        </div>
 
-            <div className="flex items-center gap-1.5">
-              {selectedDate !== todayStr && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    tgHapticSelection();
-                    setSelectedDate(todayStr);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-accent hover:text-white transition-colors bg-accent/15 hover:bg-accent/25 px-2.5 py-1.5 rounded-xl border border-accent/35 shrink-0"
-                >
-                  {locale === "ru"
-                    ? "Сегодня"
-                    : locale === "hy"
-                      ? "Այսօր"
-                      : "Today"}
-                </button>
-              )}
+        {/* Horizontal Day Strip with Booking Count Badges & Load Bar */}
+        <div
+          ref={dayStripRef}
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
+        >
+          {stripDays.map((d) => {
+            const isSelected = d.date === selectedDate;
+            const isToday = d.date === todayStr;
+            const dt = new Date(`${d.date}T12:00:00`);
+            const totalCount = d.totalBookings || 0;
+            const freeCount = d.availableSlots || 0;
+            const totalSlots = d.totalSlots || 0;
+            const loadPct =
+              totalSlots > 0
+                ? Math.min(100, Math.round(((totalSlots - freeCount) / totalSlots) * 100))
+                : 0;
 
-              {/* Jump to any date (even closed) */}
+            return (
               <button
+                key={d.id}
+                data-date={d.date}
                 type="button"
                 onClick={() => {
                   tgHapticSelection();
-                  dateJumpInputRef.current?.showPicker?.();
-                  dateJumpInputRef.current?.click();
+                  setSelectedDate(d.date);
                 }}
-                className="relative p-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors"
-                title={
-                  locale === "ru"
-                    ? "Выбрать дату"
-                    : locale === "hy"
-                      ? "Ընտրել ամսաթիվ"
-                      : "Pick date"
-                }
+                className={`relative min-w-[62px] px-2 pt-2 pb-1.5 rounded-2xl flex flex-col items-center justify-center border transition-all shrink-0 ${isSelected
+                  ? "bg-accent/20 border-accent shadow-[0_0_16px_rgba(197,168,128,0.2)]"
+                  : isToday
+                    ? "bg-surface border-accent/40"
+                    : d.isOpen
+                      ? "bg-surface border-white/10"
+                      : "bg-[#141418] border-red-500/25 opacity-75"
+                  }`}
               >
-                <Calendar className="w-4 h-4" />
-                <input
-                  ref={dateJumpInputRef}
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => {
-                    if (e.target.value) setSelectedDate(e.target.value);
-                  }}
-                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                  aria-label="Pick date"
-                />
-              </button>
+                {isToday && (
+                  <span className="absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
+                )}
+                {totalCount > 0 && (
+                  <span
+                    className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center border ${isSelected
+                      ? "bg-accent text-accent-foreground border-accent"
+                      : "bg-[#232736] text-white border-white/20"
+                      }`}
+                  >
+                    {totalCount}
+                  </span>
+                )}
+                <span
+                  className={`text-[10px] uppercase font-bold ${isSelected ? "text-accent" : "text-muted"
+                    }`}
+                >
+                  {dt.toLocaleDateString(dateLocaleTag, { weekday: "short" })}
+                </span>
+                <span className="text-lg font-bold text-foreground leading-tight my-0.5">
+                  {dt.getDate()}
+                </span>
+                <span className="text-[9px] uppercase text-muted mb-1">
+                  {dt.toLocaleDateString(dateLocaleTag, { month: "short" })}
+                </span>
 
-              <button
-                type="button"
-                onClick={() => {
-                  tgHapticImpact("light");
-                  fetchData(selectedDate, true, true);
-                }}
-                className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors"
-                aria-label="Refresh"
-              >
-                <RefreshCw
-                  className={`w-4 h-4 ${isRefreshing ? "animate-spin text-accent" : ""}`}
-                />
+                {/* Subtle load / status bar */}
+                <div className="w-8 h-1 rounded-full bg-white/10 overflow-hidden">
+                  {!d.isOpen ? (
+                    <div className="h-full w-full bg-red-500/60" />
+                  ) : (
+                    <div
+                      className={`h-full rounded-full ${freeCount > 0 ? "bg-emerald-400" : "bg-accent"
+                        }`}
+                      style={{ width: `${Math.max(loadPct, freeCount > 0 ? 35 : 15)}%` }}
+                    />
+                  )}
+                </div>
               </button>
+            );
+          })}
+        </div>
 
-              <AdminLanguageSwitcher compact />
+        {/* Day Card */}
+        <div className="bg-surface/85 border border-white/10 rounded-3xl p-3.5 sm:p-5 shadow-lg space-y-3">
+          {/* Day Header */}
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <h2 className="text-base sm:text-lg font-bold text-foreground capitalize truncate">
+                {selectedDateFormatted}
+              </h2>
+              {isDayOpen ? (
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold tracking-wider">
+                  {dayOpenLabel}
+                </span>
+              ) : (
+                <span className="text-[10px] bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full font-bold tracking-wider">
+                  {dayClosedLabel}
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Horizontal Day Strip with Booking Count Badges & Load Bar */}
-          <div
-            ref={dayStripRef}
-            className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
-          >
-            {stripDays.map((d) => {
-              const isSelected = d.date === selectedDate;
-              const isToday = d.date === todayStr;
-              const dt = new Date(`${d.date}T12:00:00`);
-              const totalCount = d.totalBookings || 0;
-              const freeCount = d.availableSlots || 0;
-              const totalSlots = d.totalSlots || 0;
-              const loadPct =
-                totalSlots > 0
-                  ? Math.min(100, Math.round(((totalSlots - freeCount) / totalSlots) * 100))
-                  : 0;
-
-              return (
-                <button
-                  key={d.id}
-                  data-date={d.date}
-                  type="button"
-                  onClick={() => {
-                    tgHapticSelection();
-                    setSelectedDate(d.date);
-                  }}
-                  className={`relative min-w-[62px] px-2 pt-2 pb-1.5 rounded-2xl flex flex-col items-center justify-center border transition-all shrink-0 ${isSelected
-                      ? "bg-accent/20 border-accent shadow-[0_0_16px_rgba(197,168,128,0.2)]"
-                      : isToday
-                        ? "bg-surface border-accent/40"
-                        : d.isOpen
-                          ? "bg-surface border-white/10"
-                          : "bg-[#141418] border-red-500/25 opacity-75"
-                    }`}
-                >
-                  {isToday && (
-                    <span className="absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
-                  )}
-                  {totalCount > 0 && (
-                    <span
-                      className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center border ${isSelected
-                          ? "bg-accent text-accent-foreground border-accent"
-                          : "bg-[#232736] text-white border-white/20"
-                        }`}
-                    >
-                      {totalCount}
-                    </span>
-                  )}
-                  <span
-                    className={`text-[10px] uppercase font-bold ${isSelected ? "text-accent" : "text-muted"
-                      }`}
-                  >
-                    {dt.toLocaleDateString(dateLocaleTag, { weekday: "short" })}
-                  </span>
-                  <span className="text-lg font-bold text-foreground leading-tight my-0.5">
-                    {dt.getDate()}
-                  </span>
-                  <span className="text-[9px] uppercase text-muted mb-1">
-                    {dt.toLocaleDateString(dateLocaleTag, { month: "short" })}
-                  </span>
-
-                  {/* Subtle load / status bar */}
-                  <div className="w-8 h-1 rounded-full bg-white/10 overflow-hidden">
-                    {!d.isOpen ? (
-                      <div className="h-full w-full bg-red-500/60" />
-                    ) : (
-                      <div
-                        className={`h-full rounded-full ${freeCount > 0 ? "bg-emerald-400" : "bg-accent"
-                          }`}
-                        style={{ width: `${Math.max(loadPct, freeCount > 0 ? 35 : 15)}%` }}
-                      />
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Scrollable Area */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto px-3 sm:px-6 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+92px)] space-y-3">
-          {/* Day Card */}
-          <div className="bg-surface/85 border border-white/10 rounded-3xl p-3.5 sm:p-5 shadow-lg space-y-3">
-            {/* Day Header & Summary */}
-            <div className="flex flex-col gap-2.5 border-b border-white/10 pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <h2 className="text-base sm:text-lg font-bold text-foreground capitalize truncate">
-                    {selectedDateFormatted}
-                  </h2>
-                  {isDayOpen ? (
-                    <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold tracking-wider">
-                      {dayOpenLabel}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded-full font-bold tracking-wider">
-                      {dayClosedLabel}
-                    </span>
-                  )}
-                </div>
-
-                {/* View Mode Switch: Schedule vs Timeline */}
-                <div className="inline-flex items-center bg-[#141418] p-0.5 rounded-xl border border-white/10 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      tgHapticSelection();
-                      setViewMode("schedule");
-                    }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${viewMode === "schedule"
-                        ? "bg-accent text-accent-foreground"
-                        : "text-zinc-400 hover:text-white"
-                      }`}
-                  >
-                    <List className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">
-                      {locale === "ru"
-                        ? "Список"
-                        : locale === "hy"
-                          ? "Ցանկ"
-                          : "List"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      tgHapticSelection();
-                      setViewMode("timeline");
-                    }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${viewMode === "timeline"
-                        ? "bg-accent text-accent-foreground"
-                        : "text-zinc-400 hover:text-white"
-                      }`}
-                  >
-                    <GanttChart className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">
-                      {locale === "ru"
-                        ? "Таймлайн"
-                        : locale === "hy"
-                          ? "Ժամանակացույց"
-                          : "Timeline"}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Compact Summary Metrics Pills */}
-              <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono">
-                <span className="px-2 py-0.5 rounded-lg bg-white/[0.04] border border-white/10 text-zinc-200">
-                  📋 {activeBookings.length}{" "}
-                  {locale === "ru" ? "зап." : locale === "hy" ? "գր." : "book."}
+          {/* Collapsible Compact Break Selector */}
+          <div className="bg-[#141418] border border-white/10 rounded-2xl overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                tgHapticSelection();
+                setIsBreakExpanded((v) => !v);
+              }}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-white/[0.02] transition-colors"
+            >
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                <Coffee className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="text-xs font-semibold text-zinc-200">
+                  {locale === "ru"
+                    ? `Перерыв: ${breakRangeLabel}`
+                    : locale === "hy"
+                      ? `Ընդմիջում՝ ${breakRangeLabel}`
+                      : `Break: ${breakRangeLabel}`}
                 </span>
-                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-                  ✓ {completedBookingsList.length}{" "}
-                  {locale === "ru" ? "вып." : locale === "hy" ? "ավ." : "done"}
-                </span>
-                <span className="px-2 py-0.5 rounded-lg bg-white/[0.04] border border-white/10 text-zinc-300">
-                  🟢 {visibleAvailableSlots.length}{" "}
-                  {locale === "ru" ? "своб." : locale === "hy" ? "ազ." : "free"}
-                </span>
-                {dayTotalRevenue > 0 && (
-                  <span className="px-2 py-0.5 rounded-lg bg-accent/10 border border-accent/25 text-accent font-bold">
-                    {formatCurrency(dayTotalRevenue, locale)}
+                {isDayBreakOverride && (
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    {locale === "ru"
+                      ? "Только этот день"
+                      : locale === "hy"
+                        ? "Միայն այս օրը"
+                        : "Day override"}
                   </span>
                 )}
               </div>
-            </div>
-
-            {/* Collapsible Compact Break Selector */}
-            <div className="bg-[#141418] border border-white/10 rounded-2xl overflow-hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  tgHapticSelection();
-                  setIsBreakExpanded((v) => !v);
-                }}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-white/[0.02] transition-colors"
-              >
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <Coffee className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="text-xs font-semibold text-zinc-200">
-                    {locale === "ru"
-                      ? `Перерыв: ${breakRangeLabel}`
+              <div className="flex items-center gap-1 text-[11px] font-mono text-zinc-400 shrink-0">
+                <span>
+                  {isBreakExpanded
+                    ? locale === "ru"
+                      ? "Свернуть"
                       : locale === "hy"
-                        ? `Ընդմիջում՝ ${breakRangeLabel}`
-                        : `Break: ${breakRangeLabel}`}
-                  </span>
-                  {isDayBreakOverride && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        ? "Փակել"
+                        : "Hide"
+                    : locale === "ru"
+                      ? "Изменить"
+                      : locale === "hy"
+                        ? "Փոխել"
+                        : "Edit"}
+                </span>
+                {isBreakExpanded ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </div>
+            </button>
+
+            {isBreakExpanded && (
+              <div className="px-3 pb-3 pt-1 border-t border-white/10 space-y-2.5 animate-in fade-in duration-150">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <select
+                    value={breakTime}
+                    onChange={(e) => setBreakTime(e.target.value)}
+                    className="w-full sm:w-auto sm:min-w-[185px] bg-[#1d202c] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:border-accent outline-none"
+                  >
+                    {BREAK_TIME_OPTIONS.map((tOpt) => (
+                      <option key={tOpt} value={tOpt}>
+                        {tOpt} ({tOpt} – {addMinutesToTime(tOpt, 30)})
+                      </option>
+                    ))}
+                  </select>
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2 flex-1 sm:justify-end">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      onClick={() => handleSaveBreak("single", false)}
+                      isLoading={isSavingBreak}
+                      className="px-3 py-2 text-xs font-bold rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                    >
                       {locale === "ru"
                         ? "Только этот день"
                         : locale === "hy"
                           ? "Միայն այս օրը"
-                          : "Day override"}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1 text-[11px] font-mono text-zinc-400 shrink-0">
-                  <span>
-                    {isBreakExpanded
-                      ? locale === "ru"
-                        ? "Свернуть"
-                        : locale === "hy"
-                          ? "Փակել"
-                          : "Hide"
-                      : locale === "ru"
-                        ? "Изменить"
-                        : locale === "hy"
-                          ? "Փոխել"
-                          : "Edit"}
-                  </span>
-                  {isBreakExpanded ? (
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  )}
-                </div>
-              </button>
-
-              {isBreakExpanded && (
-                <div className="px-3 pb-3 pt-1 border-t border-white/10 space-y-2.5 animate-in fade-in duration-150">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <select
-                      value={breakTime}
-                      onChange={(e) => setBreakTime(e.target.value)}
-                      className="w-full sm:w-auto sm:min-w-[185px] bg-[#1d202c] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:border-accent outline-none"
+                          : "This Day Only"}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      type="button"
+                      onClick={() => handleSaveBreak("fromDate", false)}
+                      isLoading={isSavingBreak}
+                      className="px-3 py-2 text-xs font-bold rounded-xl"
                     >
-                      {BREAK_TIME_OPTIONS.map((tOpt) => (
-                        <option key={tOpt} value={tOpt}>
-                          {tOpt} ({tOpt} – {addMinutesToTime(tOpt, 30)})
-                        </option>
-                      ))}
-                    </select>
-                    <div className="grid grid-cols-2 sm:flex items-center gap-2 flex-1 sm:justify-end">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        type="button"
-                        onClick={() => handleSaveBreak("single", false)}
-                        isLoading={isSavingBreak}
-                        className="px-3 py-2 text-xs font-bold rounded-xl border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
-                      >
-                        {locale === "ru"
-                          ? "Только этот день"
-                          : locale === "hy"
-                            ? "Միայն այս օրը"
-                            : "This Day Only"}
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        type="button"
-                        onClick={() => handleSaveBreak("fromDate", false)}
-                        isLoading={isSavingBreak}
-                        className="px-3 py-2 text-xs font-bold rounded-xl"
-                      >
-                        {locale === "ru"
-                          ? "С этого дня далее"
-                          : locale === "hy"
-                            ? "Այս օրվանից հետո"
-                            : "From This Day"}
-                      </Button>
-                    </div>
+                      {locale === "ru"
+                        ? "С этого дня далее"
+                        : locale === "hy"
+                          ? "Այս օրվանից հետո"
+                          : "From This Day"}
+                    </Button>
                   </div>
+                </div>
 
-                  {isDayBreakOverride && (
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                      <span>
-                        {locale === "ru"
-                          ? `Общий перерыв: ${globalBreakTime}`
-                          : locale === "hy"
-                            ? `Ընդհանուր ընդմիջում՝ ${globalBreakTime}`
-                            : `Default break: ${globalBreakTime}`}
-                      </span>
+                {isDayBreakOverride && (
+                  <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                    <span>
+                      {locale === "ru"
+                        ? `Общий перерыв: ${globalBreakTime}`
+                        : locale === "hy"
+                          ? `Ընդհանուր ընդմիջում՝ ${globalBreakTime}`
+                          : `Default break: ${globalBreakTime}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleResetDayBreak(false)}
+                      disabled={isSavingBreak}
+                      className="font-mono text-amber-300 hover:text-amber-200 underline"
+                    >
+                      {locale === "ru"
+                        ? "Сбросить к общему"
+                        : locale === "hy"
+                          ? "Վերականգնել ընդհանուրը"
+                          : "Reset to default"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Day Content */}
+          {isLoading && loadedDate !== selectedDate ? (
+            <DayContentSkeleton />
+          ) : !isDayOpen && activeBookings.length === 0 && availableSlots.length === 0 ? (
+            /* Closed Day Empty State */
+            <div className="py-10 px-4 text-center rounded-2xl bg-[#141418] border border-dashed border-white/15 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-400 flex items-center justify-center mx-auto">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-white">
+                  {locale === "ru"
+                    ? "Этот день закрыт"
+                    : locale === "hy"
+                      ? "Այս օրը փակ է"
+                      : "This day is closed"}
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {locale === "ru"
+                    ? "Откройте день для онлайн-записи или сразу добавьте клиента вручную."
+                    : locale === "hy"
+                      ? "Բացեք օրը օնլայն գրանցման համար կամ ավելացրեք հաճախորդ ձեռքով:"
+                      : "Open the day for online bookings or add a client manually."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleToggleDay(true)}
+                  className="rounded-xl"
+                >
+                  {locale === "ru"
+                    ? "Открыть день"
+                    : locale === "hy"
+                      ? "Բացել օրը"
+                      : "Open Day"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openForm("12:00")}
+                  className="rounded-xl border-white/20"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {t.barberCalendar.addClient}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            /* SCHEDULE VIEW: Active bookings -> Collapsible completed -> 15-min Free Hours grid */
+            <div className="space-y-4">
+              {activeBookings.length === 0 ? (
+                <div className="py-6 px-4 text-center rounded-2xl bg-[#141418] border border-white/10 space-y-2">
+                  <Sparkles className="w-5 h-5 text-accent mx-auto opacity-80" />
+                  <p className="text-sm font-medium text-zinc-300">
+                    {t.barberCalendar.noTasksToday}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openForm()}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {t.barberCalendar.addClient}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {/* Pending / Active Bookings */}
+                  {(shouldCollapseCompleted ? pendingBookingsList : activeBookings).map(
+                    (task) => (
+                      <SwipeBooking
+                        key={task.id}
+                        task={task}
+                        isDone={task.status === "COMPLETED"}
+                        isLiveNow={task.id === liveBookingId}
+                        isNextUp={task.id === nextUpBookingId}
+                        locale={locale}
+                        onToggleTask={handleToggleTask}
+                        onEdit={openFormForEdit}
+                        onCopyPhone={handleCopyPhone}
+                        onRequestDelete={(tk) =>
+                          setConfirmState({
+                            type: "booking",
+                            id: tk.id,
+                            slots: tk.slots,
+                            title:
+                              locale === "ru"
+                                ? `Отменить запись ${tk.guestName}?`
+                                : locale === "hy"
+                                  ? `Չեղարկե՞լ ${tk.guestName}-ի գրանցումը:`
+                                  : `Cancel ${tk.guestName}'s booking?`,
+                            description: `${tk.startTime}–${tk.endTime} • ${locale === "ru"
+                              ? "Слоты снова станут свободными."
+                              : locale === "hy"
+                                ? "Սլոտները նորից ազատ կդառնան:"
+                                : "Slots will become available again."
+                              }`,
+                          })
+                        }
+                      />
+                    )
+                  )}
+
+                  {/* Collapsible Completed Section on Today when pending bookings exist */}
+                  {shouldCollapseCompleted && (
+                    <div className="pt-1">
                       <button
                         type="button"
-                        onClick={() => handleResetDayBreak(false)}
-                        disabled={isSavingBreak}
-                        className="font-mono text-amber-300 hover:text-amber-200 underline"
+                        onClick={() => {
+                          tgHapticSelection();
+                          setShowCompletedOnToday((v) => !v);
+                        }}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-300"
                       >
-                        {locale === "ru"
-                          ? "Сбросить к общему"
-                          : locale === "hy"
-                            ? "Վերականգնել ընդհանուրը"
-                            : "Reset to default"}
+                        <span>
+                          ✓{" "}
+                          {locale === "ru"
+                            ? `Выполнено (${completedBookingsList.length})`
+                            : locale === "hy"
+                              ? `Ավարտված (${completedBookingsList.length})`
+                              : `Completed (${completedBookingsList.length})`}
+                        </span>
+                        {showCompletedOnToday ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
                       </button>
+                      {showCompletedOnToday && (
+                        <div className="space-y-2 mt-2">
+                          {completedBookingsList.map((task) => (
+                            <SwipeBooking
+                              key={task.id}
+                              task={task}
+                              isDone={true}
+                              locale={locale}
+                              onToggleTask={handleToggleTask}
+                              onEdit={openFormForEdit}
+                              onCopyPhone={handleCopyPhone}
+                              onRequestDelete={(tk) =>
+                                setConfirmState({
+                                  type: "booking",
+                                  id: tk.id,
+                                  slots: tk.slots,
+                                  title:
+                                    locale === "ru"
+                                      ? `Отменить запись ${tk.guestName}?`
+                                      : locale === "hy"
+                                        ? `Չեղարկե՞լ ${tk.guestName}-ի գրանցումը:`
+                                        : `Cancel ${tk.guestName}'s booking?`,
+                                  description: `${tk.startTime}–${tk.endTime} • ${locale === "ru"
+                                    ? "Слоты снова станут свободными."
+                                    : locale === "hy"
+                                      ? "Սլոտները նորից ազատ կդառնան:"
+                                      : "Slots will become available again."
+                                    }`,
+                                })
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               )}
+
+              {/* 15-minute Free Hours Grid (preserved per user request, with mobile touch fix) */}
+              {renderSlotGrid()}
             </div>
+          )}
 
-            {/* Day Content */}
-            {isLoading && loadedDate !== selectedDate ? (
-              <DayContentSkeleton />
-            ) : !isDayOpen && activeBookings.length === 0 && availableSlots.length === 0 ? (
-              /* Closed Day Empty State */
-              <div className="py-10 px-4 text-center rounded-2xl bg-[#141418] border border-dashed border-white/15 space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-400 flex items-center justify-center mx-auto">
-                  <Lock className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-white">
-                    {locale === "ru"
-                      ? "Этот день закрыт"
-                      : locale === "hy"
-                        ? "Այս օրը փակ է"
-                        : "This day is closed"}
-                  </p>
-                  <p className="text-xs text-zinc-400">
-                    {locale === "ru"
-                      ? "Откройте день для онлайн-записи или сразу добавьте клиента вручную."
-                      : locale === "hy"
-                        ? "Բացեք օրը օնլայն գրանցման համար կամ ավելացրեք հաճախորդ ձեռքով:"
-                        : "Open the day for online bookings or add a client manually."}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleToggleDay(true)}
-                    className="rounded-xl"
-                  >
-                    {locale === "ru"
-                      ? "Открыть день"
-                      : locale === "hy"
-                        ? "Բացել օրը"
-                        : "Open Day"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openForm("12:00")}
-                    className="rounded-xl border-white/20"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    {t.barberCalendar.addClient}
-                  </Button>
-                </div>
-              </div>
-            ) : viewMode === "timeline" ? (
-              /* TIMELINE VIEW: Unified chronological flow */
-              <div className="space-y-2.5">
-                {timelineEntries.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-zinc-400">
-                    {t.barberCalendar.noTasksToday}
-                  </div>
-                ) : (
-                  timelineEntries.map((entry, idx) => {
-                    if (entry.kind === "booking") {
-                      const task = entry.task;
-                      return (
-                        <SwipeBooking
-                          key={task.id}
-                          task={task}
-                          isDone={task.status === "COMPLETED"}
-                          isLiveNow={task.id === liveBookingId}
-                          isNextUp={task.id === nextUpBookingId}
-                          locale={locale}
-                          onToggleTask={handleToggleTask}
-                          onEdit={openFormForEdit}
-                          onCopyPhone={handleCopyPhone}
-                          onRequestDelete={(tk) =>
-                            setConfirmState({
-                              type: "booking",
-                              id: tk.id,
-                              slots: tk.slots,
-                              title:
-                                locale === "ru"
-                                  ? `Отменить запись ${tk.guestName}?`
-                                  : locale === "hy"
-                                    ? `Չեղարկե՞լ ${tk.guestName}-ի գրանցումը:`
-                                    : `Cancel ${tk.guestName}'s booking?`,
-                              description: `${tk.startTime}–${tk.endTime} • ${locale === "ru"
-                                  ? "Слоты снова станут свободными."
-                                  : locale === "hy"
-                                    ? "Սլոտները նորից ազատ կդառնան:"
-                                    : "Slots will become available again."
-                                }`,
-                            })
-                          }
-                        />
-                      );
-                    }
-
-                    if (entry.kind === "break") {
-                      return (
-                        <div
-                          key={`break-${idx}`}
-                          onClick={() => setIsBreakExpanded(true)}
-                          className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 cursor-pointer hover:bg-amber-500/15 transition-colors"
-                        >
-                          <div className="flex items-center gap-2 text-xs font-medium text-amber-200">
-                            <Coffee className="w-4 h-4 text-amber-400 shrink-0" />
-                            <span className="font-mono font-bold">
-                              {entry.startTime}–{entry.endTime}
-                            </span>
-                            <span>
-                              •{" "}
-                              {locale === "ru"
-                                ? "Перерыв"
-                                : locale === "hy"
-                                  ? "Ընդմիջում"
-                                  : "Break"}
-                            </span>
-                          </div>
-                          <span className="text-[10px] font-mono text-amber-300/80">
-                            30 {locale === "ru" ? "мин" : locale === "hy" ? "ր" : "m"}
-                          </span>
-                        </div>
-                      );
-                    }
-
-                    // Free gap window
-                    return (
-                      <div
-                        key={`gap-${entry.startTime}-${idx}`}
-                        className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#141418] border border-dashed border-emerald-500/25"
-                      >
-                        <div className="flex items-center gap-2 text-xs text-zinc-300 min-w-0">
-                          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                          <span className="font-mono font-semibold text-emerald-300">
-                            {entry.startTime}–{entry.endTime}
-                          </span>
-                          <span className="text-zinc-400 truncate">
-                            •{" "}
-                            {locale === "ru"
-                              ? "Свободно"
-                              : locale === "hy"
-                                ? "Ազատ"
-                                : "Free"}{" "}
-                            ({formatDurationShort(entry.durationMin, locale)})
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openForm(entry.startTime)}
-                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-accent/15 hover:bg-accent/25 text-accent border border-accent/30 text-xs font-bold transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          {locale === "ru"
-                            ? "Записать"
-                            : locale === "hy"
-                              ? "Գրանցել"
-                              : "Book"}
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-
-                {/* Keep 15-min slots accessible below in timeline view too? No, let's keep Schedule view as default with the 15-min tiles, and also render them below timeline if desired — or keep them in Schedule view. Rendering them below ensures nothing is ever hidden! */}
-                {renderSlotGrid()}
-              </div>
+          {/* Action Buttons at the bottom of the card (scrollable, not fixed) */}
+          <div className="mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:flex-wrap gap-2 shrink-0">
+            <Button
+              variant="primary"
+              size="lg"
+              type="button"
+              onClick={() => openForm()}
+              className="w-full sm:flex-1 gap-2 font-bold normal-case shadow-[0_4px_25px_rgba(255,255,255,0.1)]"
+            >
+              <Plus className="w-4 h-4" />
+              {t.barberCalendar.addClient}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              type="button"
+              onClick={() => {
+                tgHapticSelection();
+                setIsOpenHourSheetOpen(true);
+              }}
+              className="w-full sm:w-auto px-6 border-white/20 hover:bg-white/5 font-bold normal-case"
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              {locale === "ru"
+                ? "Открыть час"
+                : locale === "hy"
+                  ? "Բացել ժամ"
+                  : "Open Hour"}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              type="button"
+              onClick={() => {
+                tgHapticSelection();
+                setIsBlockRangeSheetOpen(true);
+              }}
+              className="w-full sm:w-auto px-6 border-red-500/50 hover:bg-red-500/10 text-red-400 font-bold normal-case"
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              {locale === "ru"
+                ? "Закрыть время"
+                : locale === "hy"
+                  ? "Փակել ժամանակ"
+                  : "Block Range"}
+            </Button>
+            {isDayOpen ? (
+              <Button
+                variant="danger"
+                size="lg"
+                type="button"
+                onClick={() => handleToggleDay(false)}
+                className="w-full sm:w-auto px-6 normal-case"
+              >
+                {locale === "ru"
+                  ? "Закрыть день"
+                  : locale === "hy"
+                    ? "Փակել օրը"
+                    : "Close Day"}
+              </Button>
             ) : (
-              /* SCHEDULE VIEW (default): Active bookings -> Collapsible completed -> 15-min Free Hours grid */
-              <div className="space-y-4">
-                {activeBookings.length === 0 ? (
-                  <div className="py-6 px-4 text-center rounded-2xl bg-[#141418] border border-white/10 space-y-2">
-                    <Sparkles className="w-5 h-5 text-accent mx-auto opacity-80" />
-                    <p className="text-sm font-medium text-zinc-300">
-                      {t.barberCalendar.noTasksToday}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => openForm()}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      {t.barberCalendar.addClient}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {/* Pending / Active Bookings */}
-                    {(shouldCollapseCompleted ? pendingBookingsList : activeBookings).map(
-                      (task) => (
-                        <SwipeBooking
-                          key={task.id}
-                          task={task}
-                          isDone={task.status === "COMPLETED"}
-                          isLiveNow={task.id === liveBookingId}
-                          isNextUp={task.id === nextUpBookingId}
-                          locale={locale}
-                          onToggleTask={handleToggleTask}
-                          onEdit={openFormForEdit}
-                          onCopyPhone={handleCopyPhone}
-                          onRequestDelete={(tk) =>
-                            setConfirmState({
-                              type: "booking",
-                              id: tk.id,
-                              slots: tk.slots,
-                              title:
-                                locale === "ru"
-                                  ? `Отменить запись ${tk.guestName}?`
-                                  : locale === "hy"
-                                    ? `Չեղարկե՞լ ${tk.guestName}-ի գրանցումը:`
-                                    : `Cancel ${tk.guestName}'s booking?`,
-                              description: `${tk.startTime}–${tk.endTime} • ${locale === "ru"
-                                  ? "Слоты снова станут свободными."
-                                  : locale === "hy"
-                                    ? "Սլոտները նորից ազատ կդառնան:"
-                                    : "Slots will become available again."
-                                }`,
-                            })
-                          }
-                        />
-                      )
-                    )}
-
-                    {/* Collapsible Completed Section on Today when pending bookings exist */}
-                    {shouldCollapseCompleted && (
-                      <div className="pt-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            tgHapticSelection();
-                            setShowCompletedOnToday((v) => !v);
-                          }}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-300"
-                        >
-                          <span>
-                            ✓{" "}
-                            {locale === "ru"
-                              ? `Выполнено (${completedBookingsList.length})`
-                              : locale === "hy"
-                                ? `Ավարտված (${completedBookingsList.length})`
-                                : `Completed (${completedBookingsList.length})`}
-                          </span>
-                          {showCompletedOnToday ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
-                        </button>
-                        {showCompletedOnToday && (
-                          <div className="space-y-2 mt-2">
-                            {completedBookingsList.map((task) => (
-                              <SwipeBooking
-                                key={task.id}
-                                task={task}
-                                isDone={true}
-                                locale={locale}
-                                onToggleTask={handleToggleTask}
-                                onEdit={openFormForEdit}
-                                onCopyPhone={handleCopyPhone}
-                                onRequestDelete={(tk) =>
-                                  setConfirmState({
-                                    type: "booking",
-                                    id: tk.id,
-                                    slots: tk.slots,
-                                    title:
-                                      locale === "ru"
-                                        ? `Отменить запись ${tk.guestName}?`
-                                        : locale === "hy"
-                                          ? `Չեղարկե՞լ ${tk.guestName}-ի գրանցումը:`
-                                          : `Cancel ${tk.guestName}'s booking?`,
-                                    description: `${tk.startTime}–${tk.endTime} • ${locale === "ru"
-                                        ? "Слоты снова станут свободными."
-                                        : locale === "hy"
-                                          ? "Սլոտները նորից ազատ կդառնան:"
-                                          : "Slots will become available again."
-                                      }`,
-                                  })
-                                }
-                              />
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* 15-minute Free Hours Grid (preserved per user request, with mobile touch fix) */}
-                {renderSlotGrid()}
-              </div>
+              <Button
+                variant="primary"
+                size="lg"
+                type="button"
+                onClick={() => handleToggleDay(true)}
+                className="w-full sm:w-auto px-6 normal-case"
+              >
+                {locale === "ru"
+                  ? "Открыть день"
+                  : locale === "hy"
+                    ? "Բացել օրը"
+                    : "Open Day"}
+              </Button>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Sticky Bottom Thumb-Zone Action Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-30 bg-[#14161f]/95 backdrop-blur-md border-t border-white/10 px-3 sm:px-6 pt-2.5 pb-[calc(env(safe-area-inset-bottom,0px)+10px)]">
-        <div className="max-w-4xl mx-auto flex items-center gap-2">
-          <Button
-            variant="primary"
-            size="lg"
-            type="button"
-            onClick={() => openForm()}
-            className="flex-1 py-3 rounded-2xl gap-2 font-bold normal-case shadow-[0_4px_20px_rgba(255,255,255,0.12)]"
-          >
-            <Plus className="w-4 h-4" />
-            {t.barberCalendar.addClient}
-          </Button>
-          <button
-            type="button"
-            onClick={() => {
-              tgHapticSelection();
-              setIsActionsSheetOpen(true);
-            }}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-white text-xs font-bold uppercase tracking-wider shrink-0 active:scale-95 transition-all"
-          >
-            <MoreHorizontal className="w-4 h-4 text-accent" />
-            <span>
-              {locale === "ru"
-                ? "Ещё"
-                : locale === "hy"
-                  ? "Այլ"
-                  : "More"}
-            </span>
-          </button>
         </div>
       </div>
 
@@ -2263,11 +1969,10 @@ export function BarberCalendarManager() {
                             tgHapticSelection();
                             setBookingTime(slot.startTime);
                           }}
-                          className={`px-2.5 py-1 rounded-xl text-xs font-mono border shrink-0 transition-colors ${
-                            bookingTime === slot.startTime
+                          className={`px-2.5 py-1 rounded-xl text-xs font-mono border shrink-0 transition-colors ${bookingTime === slot.startTime
                               ? "bg-accent text-accent-foreground border-accent font-bold"
                               : "bg-[#14161f] border-white/10 text-zinc-300"
-                          }`}
+                            }`}
                         >
                           {slot.startTime}
                         </button>
@@ -2338,18 +2043,16 @@ export function BarberCalendarManager() {
                         role="checkbox"
                         aria-checked={isSelected}
                         onClick={() => toggleService(s.id)}
-                        className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors ${
-                          isSelected
+                        className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors ${isSelected
                             ? "bg-accent/12 border border-accent/30"
                             : "hover:bg-white/5 border border-transparent"
-                        }`}
+                          }`}
                       >
                         <span
-                          className={`w-[18px] h-[18px] rounded-md flex items-center justify-center shrink-0 border transition-colors ${
-                            isSelected
+                          className={`w-[18px] h-[18px] rounded-md flex items-center justify-center shrink-0 border transition-colors ${isSelected
                               ? "bg-accent border-accent text-accent-foreground"
                               : "border-white/25 bg-[#1b1e29]"
-                          }`}
+                            }`}
                         >
                           {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                         </span>
@@ -2376,18 +2079,16 @@ export function BarberCalendarManager() {
                   role="checkbox"
                   aria-checked={isCustomService}
                   onClick={toggleCustom}
-                  className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors ${
-                    isCustomService
+                  className={`w-full flex items-center gap-2.5 p-2 rounded-xl text-left transition-colors ${isCustomService
                       ? "bg-accent/12 border border-accent/30"
                       : "hover:bg-white/5 border border-transparent"
-                  }`}
+                    }`}
                 >
                   <span
-                    className={`w-[18px] h-[18px] rounded-md flex items-center justify-center shrink-0 border transition-colors ${
-                      isCustomService
+                    className={`w-[18px] h-[18px] rounded-md flex items-center justify-center shrink-0 border transition-colors ${isCustomService
                         ? "bg-accent border-accent text-accent-foreground"
                         : "border-white/25 bg-[#1b1e29]"
-                    }`}
+                      }`}
                   >
                     {isCustomService && <Check className="w-3 h-3 stroke-[3]" />}
                   </span>
@@ -2574,24 +2275,6 @@ export function BarberCalendarManager() {
           </motion.div>
         </div>
       )}
-
-      {/* Day Actions Bottom Sheet */}
-      <DayActionsSheet
-        isOpen={isActionsSheetOpen}
-        locale={locale}
-        isDayOpen={isDayOpen}
-        breakLabel={`${breakRangeLabel}${isDayBreakOverride
-            ? locale === "ru"
-              ? " (только этот день)"
-              : ""
-            : ""
-          }`}
-        onClose={() => setIsActionsSheetOpen(false)}
-        onOpenHour={() => setIsOpenHourSheetOpen(true)}
-        onBlockRange={() => setIsBlockRangeSheetOpen(true)}
-        onToggleDay={(open) => handleToggleDay(open)}
-        onOpenBreak={() => setIsBreakExpanded(true)}
-      />
 
       {/* Open Hour Bottom Sheet (replaces window.prompt) */}
       <OpenHourSheet
