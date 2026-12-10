@@ -123,7 +123,7 @@ export function HeroSection({
       */}
       <motion.div
         style={{ y: contentScrollY, opacity: contentOpacity }}
-        className="relative z-10 h-full w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center justify-end pb-14 sm:pb-20"
+        className="relative z-10 h-full w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center justify-end pb-24 sm:pb-28"
       >
         {/* Luxury Badge - Hidden on mobile, visible on sm and up */}
         <motion.div
