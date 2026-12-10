@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { createAuthToken, verifyAuthToken, UserSessionPayload } from "@/lib/crypto";
 import { Role } from "@prisma/client";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 export const AUTH_COOKIE_NAME = "barber_auth_token";
 
@@ -132,6 +133,17 @@ export class AuthService {
     const session = await this.getSession();
     if (!session || session.role !== Role.ADMIN) {
       throw new Error("UNAUTHORIZED_ADMIN_ACCESS");
+    }
+    return session;
+  }
+
+  /**
+   * Require admin privileges for Server Components, redirecting to login if unauthenticated or token is stale.
+   */
+  async requireAdminOrRedirect(): Promise<UserSessionPayload> {
+    const session = await this.getSession();
+    if (!session || session.role !== Role.ADMIN) {
+      redirect("/admin/login");
     }
     return session;
   }

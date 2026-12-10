@@ -3,6 +3,6 @@ import { authService } from "@/services/auth.service";
 import { BookingsManager } from "@/components/admin/BookingsManager";
 
 export default async function AdminBookingsPage() {
-  await authService.requireAdmin();
+  await authService.requireAdminOrRedirect();
   return <BookingsManager />;
 }

@@ -3,6 +3,6 @@ import { authService } from "@/services/auth.service";
 import { PortfolioAdminManager } from "@/components/admin/PortfolioAdminManager";
 
 export default async function AdminPortfolioPage() {
-  await authService.requireAdmin();
+  await authService.requireAdminOrRedirect();
   return <PortfolioAdminManager />;
 }

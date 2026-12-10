@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { AuditLogViewer } from "@/components/admin/AuditLogViewer";
 
 export default async function AdminAuditPage() {
-  await authService.requireAdmin();
+  await authService.requireAdminOrRedirect();
 
   const logs = await prisma.auditLog.findMany({
     take: 50,
