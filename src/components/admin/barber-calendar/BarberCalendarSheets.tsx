@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { AdminLocale } from "@/i18n/admin";
 import { Button } from "@/components/ui/Button";
+import { AdminLanguageSwitcher } from "../AdminLanguageSwitcher";
 import {
   X,
   Plus,
@@ -283,6 +284,13 @@ export function DayActionsSheet({
               </div>
             </div>
           </button>
+
+          <div className="pt-2 border-t border-white/10 flex items-center justify-between">
+            <span className="text-xs text-zinc-400 font-medium">
+              {locale === "ru" ? "Язык" : locale === "hy" ? "Լեզու" : "Language"}
+            </span>
+            <AdminLanguageSwitcher />
+          </div>
         </div>
       </div>
     </div>

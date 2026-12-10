@@ -2,6 +2,7 @@
 
 import React, { forwardRef } from "react";
 import { clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
 import { Loader2 } from "lucide-react";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -38,7 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={disabled || isLoading}
-        className={clsx(baseStyles, variantStyles[variant], sizeStyles[size], className)}
+        className={twMerge(clsx(baseStyles, variantStyles[variant], sizeStyles[size], className))}
         {...props}
       >
         {/* Light shine overlay for primary */}
