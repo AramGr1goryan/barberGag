@@ -11,13 +11,38 @@ interface SnowfallProps {
 interface Flake {
   x: number;
   y: number;
-  radius: number;
+  size: number;
   speedY: number;
   driftAmplitude: number;
   driftFrequency: number;
   phase: number;
   opacity: number;
   soft: boolean;
+}
+
+function createFlakeSprite(soft: boolean): HTMLCanvasElement {
+  const sprite = document.createElement("canvas");
+  const dim = soft ? 32 : 16;
+  sprite.width = dim;
+  sprite.height = dim;
+  const sctx = sprite.getContext("2d");
+  if (!sctx) return sprite;
+
+  const half = dim / 2;
+  if (soft) {
+    const grad = sctx.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, "rgba(244, 248, 255, 1)");
+    grad.addColorStop(0.45, "rgba(225, 238, 255, 0.45)");
+    grad.addColorStop(1, "rgba(225, 238, 255, 0)");
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, dim, dim);
+  } else {
+    sctx.fillStyle = "rgba(244, 248, 255, 1)";
+    sctx.beginPath();
+    sctx.arc(half, half, half - 1, 0, Math.PI * 2);
+    sctx.fill();
+  }
+  return sprite;
 }
 
 export function Snowfall({ paused = false, className = "" }: SnowfallProps) {
@@ -29,32 +54,34 @@ export function Snowfall({ paused = false, className = "" }: SnowfallProps) {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reducedMotion.matches) return;
+
+    const crispSprite = createFlakeSprite(false);
+    const softSprite = createFlakeSprite(true);
 
     let width = 0;
     let height = 0;
     let dpr = 1;
     let flakes: Flake[] = [];
     let rafId = 0;
-    let lastTime = performance.now();
+    let lastTime = 0;
 
     const createFlake = (randomY: boolean): Flake => {
       const layer = Math.random();
-      // 0..0.60 distant fine snow, 0.60..0.90 mid-ground, 0.90..1.0 foreground bokeh
       if (layer < 0.6) {
         return {
           x: Math.random() * width,
           y: randomY ? Math.random() * height : -10,
-          radius: 0.9 + Math.random() * 1.1,
-          speedY: 18 + Math.random() * 20,
+          size: 2.2 + Math.random() * 2.2,
+          speedY: 20 + Math.random() * 20,
           driftAmplitude: 8 + Math.random() * 12,
           driftFrequency: 0.4 + Math.random() * 0.5,
           phase: Math.random() * Math.PI * 2,
-          opacity: 0.25 + Math.random() * 0.3,
+          opacity: 0.28 + Math.random() * 0.28,
           soft: false,
         };
       }
@@ -62,9 +89,9 @@ export function Snowfall({ paused = false, className = "" }: SnowfallProps) {
         return {
           x: Math.random() * width,
           y: randomY ? Math.random() * height : -12,
-          radius: 1.8 + Math.random() * 1.4,
-          speedY: 32 + Math.random() * 26,
-          driftAmplitude: 14 + Math.random() * 18,
+          size: 3.8 + Math.random() * 2.8,
+          speedY: 34 + Math.random() * 24,
+          driftAmplitude: 14 + Math.random() * 16,
           driftFrequency: 0.5 + Math.random() * 0.6,
           phase: Math.random() * Math.PI * 2,
           opacity: 0.45 + Math.random() * 0.35,
@@ -73,13 +100,13 @@ export function Snowfall({ paused = false, className = "" }: SnowfallProps) {
       }
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -16,
-        radius: 3.2 + Math.random() * 2.2,
-        speedY: 45 + Math.random() * 30,
-        driftAmplitude: 20 + Math.random() * 22,
+        y: randomY ? Math.random() * height : -18,
+        size: 10 + Math.random() * 7,
+        speedY: 46 + Math.random() * 28,
+        driftAmplitude: 18 + Math.random() * 20,
         driftFrequency: 0.35 + Math.random() * 0.45,
         phase: Math.random() * Math.PI * 2,
-        opacity: 0.3 + Math.random() * 0.3,
+        opacity: 0.32 + Math.random() * 0.28,
         soft: true,
       };
     };
@@ -88,14 +115,17 @@ export function Snowfall({ paused = false, className = "" }: SnowfallProps) {
       const rect = canvas.getBoundingClientRect();
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobile = width < 640;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Scale particle count smoothly to viewport area (capped for mobile smoothness)
-      const targetCount = Math.min(130, Math.max(45, Math.round((width * height) / 14000)));
+      const targetCount = isMobile
+        ? Math.min(58, Math.max(36, Math.round((width * height) / 7000)))
+        : Math.min(115, Math.max(50, Math.round((width * height) / 14500)));
+
       if (flakes.length === 0) {
         flakes = Array.from({ length: targetCount }, () => createFlake(true));
       } else if (flakes.length < targetCount) {
@@ -115,18 +145,22 @@ export function Snowfall({ paused = false, className = "" }: SnowfallProps) {
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
 
+      if (lastTime === 0) {
+        lastTime = now;
+        return;
+      }
+
       if (pausedRef.current || document.hidden) {
         lastTime = now;
         return;
       }
 
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const dt = Math.min((now - lastTime) / 1000, 0.033);
       lastTime = now;
       elapsed += dt;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Gentle global breeze oscillation
       const breeze = Math.sin(elapsed * 0.25) * 10;
 
       for (let i = 0; i < flakes.length; i++) {
@@ -138,28 +172,22 @@ export function Snowfall({ paused = false, className = "" }: SnowfallProps) {
         if (f.x < -20) f.x = width + 20;
         else if (f.x > width + 20) f.x = -20;
 
-        if (f.y > height + 16) {
-          const reset = createFlake(false);
-          flakes[i] = reset;
+        if (f.y > height + 18) {
+          flakes[i] = createFlake(false);
           continue;
         }
 
-        if (f.soft) {
-          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius * 1.8);
-          grad.addColorStop(0, `rgba(240, 246, 255, ${f.opacity})`);
-          grad.addColorStop(0.55, `rgba(225, 238, 255, ${f.opacity * 0.45})`);
-          grad.addColorStop(1, "rgba(225, 238, 255, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.radius * 1.8, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = `rgba(244, 248, 255, ${f.opacity})`;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const half = f.size / 2;
+        ctx.globalAlpha = f.opacity;
+        ctx.drawImage(
+          f.soft ? softSprite : crispSprite,
+          f.x - half,
+          f.y - half,
+          f.size,
+          f.size
+        );
       }
+      ctx.globalAlpha = 1;
     };
 
     rafId = requestAnimationFrame(tick);

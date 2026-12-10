@@ -21,8 +21,8 @@ export function NewYearPreloader() {
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const displayMs = reducedMotion ? 220 : 1050;
-    const fadeMs = reducedMotion ? 150 : 500;
+    const displayMs = reducedMotion ? 180 : 850;
+    const fadeMs = reducedMotion ? 120 : 320;
 
     let exitTimer: ReturnType<typeof setTimeout>;
     let unmountTimer: ReturnType<typeof setTimeout>;
@@ -41,7 +41,7 @@ export function NewYearPreloader() {
     } else {
       window.addEventListener("load", startExit, { once: true });
       // Safety fallback in case a third-party font/resource delays window.load
-      const safetyTimer = setTimeout(startExit, 1800);
+      const safetyTimer = setTimeout(startExit, 1300);
       return () => {
         window.removeEventListener("load", startExit);
         clearTimeout(safetyTimer);
@@ -61,13 +61,13 @@ export function NewYearPreloader() {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#0d0d11] overflow-hidden transition-all duration-500 ease-out ${
-        isExiting ? "opacity-0 scale-[1.03] pointer-events-none" : "opacity-100 scale-100"
+      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#0d0d11] overflow-hidden transition-opacity duration-300 ease-out will-change-[opacity] ${
+        isExiting ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      {/* Festive ruby & champagne ambient glows */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-red-600/[0.12] blur-[130px] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] rounded-full bg-amber-300/[0.1] blur-[95px] pointer-events-none" />
+      {/* Festive ruby & champagne radial glows (zero-blur for smooth mobile GPU) */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(220,38,38,0.14)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] rounded-full bg-[radial-gradient(circle,rgba(252,211,77,0.11)_0%,transparent_70%)] pointer-events-none" />
 
       {/* Gentle falling snowflakes inside preloader */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -151,13 +151,13 @@ export function NewYearPreloader() {
       <style>{`
         @keyframes preloaderFall {
           0% {
-            transform: translateY(-10vh) translateX(0);
+            transform: translate3d(0, -10vh, 0);
           }
           50% {
-            transform: translateY(50vh) translateX(12px);
+            transform: translate3d(12px, 50vh, 0);
           }
           100% {
-            transform: translateY(110vh) translateX(-8px);
+            transform: translate3d(-8px, 110vh, 0);
           }
         }
       `}</style>

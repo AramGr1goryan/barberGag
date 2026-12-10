@@ -87,19 +87,13 @@ export function HeroSection({
       */}
       <motion.div
         style={{ y: imageScrollY }}
-        initial={{
-          scale: 1.18,
-          filter: "brightness(0.75) contrast(1.15)",
-        }}
-        animate={{
-          scale: 1.0,
-          filter: "brightness(0.42) contrast(1.08)",
-        }}
+        initial={{ scale: 1.12 }}
+        animate={{ scale: 1.0 }}
         transition={{
-          duration: 1.8,
+          duration: 1.2,
           ease: [0.16, 1, 0.3, 1],
         }}
-        className="absolute inset-0 w-full h-[120%] -top-[10%] z-0"
+        className="absolute inset-0 w-full h-[120%] -top-[10%] z-0 will-change-transform"
       >
         <Image
           src={barberPhotoUrl}
@@ -107,7 +101,7 @@ export function HeroSection({
           fill
           priority
           sizes="100vw"
-          className="object-cover object-top sm:object-center filter"
+          className="object-cover object-top sm:object-center brightness-[0.44] contrast-[1.08]"
         />
 
         {/* Dynamic vignette that deepens as the portrait recedes into the background */}
@@ -149,12 +143,12 @@ export function HeroSection({
           Notice: scale from 0 -> 1.0, translating from 0 with liquid glass glow.
         */}
         <motion.div
-          initial={{ opacity: 0, scale: 0, filter: "blur(8px)" }}
-          animate={{ opacity: isBookingOpen ? 0 : 1, scale: 1, filter: "blur(0px)" }}
+          initial={{ opacity: 0, y: 12, scale: 0.96 }}
+          animate={{ opacity: isBookingOpen ? 0 : 1, y: 0, scale: 1 }}
           transition={{
-            duration: 0.5,
+            duration: 0.45,
             ease: "easeOut",
-            delay: 0.1,
+            delay: 0.05,
           }}
           className={`mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 transition-all duration-300 ${isBookingOpen ? "pointer-events-none" : ""}`}
         >
