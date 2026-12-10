@@ -31,6 +31,7 @@ export default async function ContactPage({
       parkingText:
         "Այցելությունները կազմակերպվում են բացառապես նախնական գրանցմամբ՝ ապահովելով ձեր անձնական ժամանակն ու հարմարավետությունը:",
       getDirections: "Բացել Քարտեզում",
+      badgeText: "Կապ մեզ հետ",
     },
     ru: {
       cardTitle: "Контакты Студии",
@@ -39,6 +40,7 @@ export default async function ContactPage({
       parkingText:
         "Прием ведется строго по предварительной записи для сохранения приватности и безупречного комфорта.",
       getDirections: "Открыть в Картах",
+      badgeText: "Связаться с нами",
     },
     en: {
       cardTitle: "Studio Contacts",
@@ -47,6 +49,7 @@ export default async function ContactPage({
       parkingText:
         "All appointments are strictly scheduled in advance to guarantee absolute privacy and dedicated artisan attention.",
       getDirections: "Open Navigation",
+      badgeText: "Get in Touch",
     },
   };
 
@@ -58,7 +61,7 @@ export default async function ContactPage({
       : localizedContent.hy;
 
   return (
-    <div className="py-16 sm:py-24 bg-background min-h-screen relative overflow-hidden">
+    <div className="pt-6 pb-16 sm:pt-10 sm:pb-24 bg-background min-h-screen relative overflow-hidden">
       {/* Ambient Liquid Glass Glows */}
       <div className="absolute top-12 left-1/4 w-[600px] h-[350px] bg-accent/10 rounded-full blur-[140px] pointer-events-none -z-10" />
       <div className="absolute bottom-16 right-1/4 w-[500px] h-[400px] bg-accent/5 rounded-full blur-[150px] pointer-events-none -z-10" />
@@ -69,7 +72,7 @@ export default async function ContactPage({
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#181b26]/80 border border-white/[0.1] backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
             <Sparkles className="w-3.5 h-3.5 text-accent animate-pulse" />
             <span className="text-[11px] font-mono tracking-[0.25em] text-accent uppercase font-semibold">
-              Get in Touch
+              {loc.badgeText}
             </span>
           </div>
 

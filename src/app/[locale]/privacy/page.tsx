@@ -102,7 +102,7 @@ export default async function PrivacyPolicyPage({
     );
 
   return (
-    <div className="py-16 sm:py-24 bg-background min-h-screen relative overflow-hidden">
+    <div className="pt-6 pb-16 sm:pt-10 sm:pb-24 bg-background min-h-screen relative overflow-hidden">
       <div className="absolute top-20 left-10 w-[600px] h-[400px] bg-accent/10 rounded-full blur-[150px] pointer-events-none -z-10" />
       
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">

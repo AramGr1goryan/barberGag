@@ -47,8 +47,10 @@ function getTexts(locale: string) {
       back: "На главную",
       modalTitle: "Получить уведомление",
       modalDesc: "Оставьте контакты — мы сообщим об открытии",
-      emailPlaceholder: "Email",
+      emailPlaceholder: "Email (необязательно)",
       phonePlaceholder: "Телефон (+374...)",
+      phoneRequiredError: "Укажите корректный номер телефона (минимум 8 символов).",
+      submitError: "Не удалось отправить заявку. Попробуйте ещё раз.",
       submit: "Подписаться",
       submitting: "Отправка...",
       success: "Готово! Мы уведомим вас об открытии магазина.",
@@ -63,8 +65,10 @@ function getTexts(locale: string) {
       back: "\u0533\u056c\u056d\u0561\u057e\u0578\u0580",
       modalTitle: "\u054d\u057f\u0561\u056c \u056e\u0561\u0576\u0578\u0582\u0581\u0578\u0582\u0574",
       modalDesc: "\u0539\u0578\u0572\u0565\u0584 \u0571\u0565\u0580 \u056f\u0578\u0576\u057f\u0561\u056f\u057f\u0576\u0565\u0580\u0568",
-      emailPlaceholder: "\u0537\u056c. \u0583\u0578\u057d\u057f",
+      emailPlaceholder: "\u0537\u056c. \u0583\u0578\u057d\u057f (\u0578\u0579 \u057a\u0561\u0580\u057f\u0561\u0564\u056b\u0580)",
       phonePlaceholder: "\u0540\u0565\u057c\u0561\u056d\u0578\u057d (+374...)",
+      phoneRequiredError: "\u0546\u0577\u0565\u0584 \u0573\u056b\u0577\u057f \u0570\u0565\u057c\u0561\u056d\u0578\u057d\u0561\u0570\u0561\u0574\u0561\u0580 (\u0576\u057e\u0561\u0566\u0561\u0563\u0578\u0582\u0575\u0576\u0568 8 \u0576\u056b\u0577)\u0589",
+      submitError: "\u0549\u0570\u0561\u057b\u0578\u0572\u057e\u0565\u0581 \u0578\u0582\u0572\u0561\u0580\u056f\u0565\u056c \u0570\u0561\u0575\u057f\u0568\u0589 \u0553\u0578\u0580\u0571\u0565\u0584 \u056f\u0580\u056f\u056b\u0576\u0589",
       submit: "\u0532\u0561\u056a\u0561\u0576\u0578\u0580\u0564\u0561\u0563\u0580\u057e\u0565\u056c",
       submitting: "\u0548\u0582\u0572\u0561\u0580\u056f\u057e\u0578\u0582\u0574...",
       success: "\u054a\u0561\u057f\u0580\u0561\u057d\u057f! \u0544\u0565\u0576\u0584 \u056f\u057f\u0565\u0572\u0565\u056f\u0561\u0581\u0576\u0565\u0576\u0584 \u0571\u0565\u0566:",
@@ -78,8 +82,10 @@ function getTexts(locale: string) {
     back: "Back Home",
     modalTitle: "Get Notified",
     modalDesc: "Leave your contacts — we'll let you know when we launch",
-    emailPlaceholder: "Email address",
+    emailPlaceholder: "Email (optional)",
     phonePlaceholder: "Phone (+374...)",
+    phoneRequiredError: "Please enter a valid phone number (at least 8 digits).",
+    submitError: "Failed to submit request. Please try again.",
     submit: "Subscribe",
     submitting: "Sending...",
     success: "Done! We'll notify you when the shop opens.",
@@ -94,6 +100,7 @@ export function ShopComingSoon({ locale }: ShopComingSoonProps) {
   const [phone, setPhone] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     const handleMouse = (e: MouseEvent) => {
@@ -106,29 +113,45 @@ export function ShopComingSoon({ locale }: ShopComingSoonProps) {
     return () => window.removeEventListener("mousemove", handleMouse);
   }, []);
 
-  // No scroll on this page
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
-
   const t = getTexts(locale);
-
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email && !phone) return;
+    const cleanPhone = phone.trim();
+    const cleanEmail = email.trim();
+    if (cleanPhone.length < 8) {
+      setErrorMsg(t.phoneRequiredError);
+      return;
+    }
+
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    setIsSubmitting(false);
-    setSubmitted(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/callbacks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: cleanEmail ? `Shop (${cleanEmail.slice(0, 40)})` : "Shop Launch Waitlist",
+          phone: cleanPhone,
+          message: cleanEmail
+            ? `Уведомление об открытии магазина | Email: ${cleanEmail}`
+            : "Уведомление об открытии магазина",
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || t.submitError);
+      }
+      setSubmitted(true);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : t.submitError);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <section className="relative h-[calc(100vh-5rem)] flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-[calc(100dvh-5rem)] py-10 flex items-center justify-center overflow-hidden">
       {/* Ambient background */}
       <div className="absolute inset-0 bg-background" />
 
@@ -287,6 +310,19 @@ export function ShopComingSoon({ locale }: ShopComingSoonProps) {
                       </p>
                     </div>
 
+                    {/* Phone field (required for callback waitlist) */}
+                    <div className="relative">
+                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted/60" />
+                      <input
+                        type="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder={t.phonePlaceholder}
+                        className="w-full pl-10 pr-4 py-3 rounded-full bg-white/[0.04] border border-white/[0.08] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent/40 focus:shadow-[0_0_20px_rgba(197,168,128,0.1)] transition-all duration-200 backdrop-blur-sm"
+                      />
+                    </div>
+
                     {/* Email field */}
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted/60" />
@@ -299,17 +335,9 @@ export function ShopComingSoon({ locale }: ShopComingSoonProps) {
                       />
                     </div>
 
-                    {/* Phone field */}
-                    <div className="relative">
-                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted/60" />
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder={t.phonePlaceholder}
-                        className="w-full pl-10 pr-4 py-3 rounded-full bg-white/[0.04] border border-white/[0.08] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent/40 focus:shadow-[0_0_20px_rgba(197,168,128,0.1)] transition-all duration-200 backdrop-blur-sm"
-                      />
-                    </div>
+                    {errorMsg && (
+                      <p className="text-xs text-red-400 text-center">{errorMsg}</p>
+                    )}
 
                     {/* Submit */}
                     <Button
@@ -318,7 +346,7 @@ export function ShopComingSoon({ locale }: ShopComingSoonProps) {
                       variant="primary"
                       className="w-full gap-2"
                       isLoading={isSubmitting}
-                      disabled={!email && !phone}
+                      disabled={!phone.trim()}
                     >
                       <Bell className="w-3.5 h-3.5" />
                       <span>{isSubmitting ? t.submitting : t.submit}</span>

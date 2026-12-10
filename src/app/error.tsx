@@ -1,8 +1,35 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertCircle, RefreshCw, Home } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const TEXTS = {
+  hy: {
+    badge: "Համակարգային ծանուցում",
+    title: "Ինչ-որ բան այն չէ",
+    desc: "Էջը բեռնելիս տեղի ունեցավ անսպասելի սխալ։ Փորձեք թարմացնել կամ վերադառնալ գլխավոր էջ։",
+    retry: "Կրկնել",
+    home: "Գլխավոր",
+  },
+  ru: {
+    badge: "Системное уведомление",
+    title: "Что-то пошло не так",
+    desc: "Произошла непредвиденная ошибка при загрузке страницы. Пожалуйста, попробуйте обновить или вернитесь на главную.",
+    retry: "Повторить",
+    home: "На главную",
+  },
+  en: {
+    badge: "System Notice",
+    title: "Something went wrong",
+    desc: "An unexpected error occurred while loading the page. Please try again or return to the home page.",
+    retry: "Try Again",
+    home: "Home",
+  },
+} as const;
+
+type SupportedLocale = keyof typeof TEXTS;
 
 export default function GlobalError({
   error,
@@ -11,9 +38,26 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const pathname = usePathname();
+  const [locale, setLocale] = useState<SupportedLocale>("hy");
+
   useEffect(() => {
     console.error("[Next.js App Error]:", error);
   }, [error]);
+
+  useEffect(() => {
+    const seg = pathname?.split("/").filter(Boolean)[0];
+    if (seg === "ru" || seg === "en" || seg === "hy") {
+      setLocale(seg);
+      return;
+    }
+    const match = document.cookie.match(/(?:^|;\s*)barber_locale=(hy|ru|en)/);
+    if (match?.[1]) {
+      setLocale(match[1] as SupportedLocale);
+    }
+  }, [pathname]);
+
+  const t = TEXTS[locale];
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center p-4">
@@ -24,13 +68,13 @@ export default function GlobalError({
 
         <div className="space-y-2">
           <span className="text-[11px] font-mono tracking-widest text-rose-300 uppercase font-semibold">
-            Системное уведомление
+            {t.badge}
           </span>
           <h2 className="font-display text-2xl font-bold text-white uppercase tracking-wider">
-            Что-то пошло не так
+            {t.title}
           </h2>
           <p className="text-xs text-zinc-400 leading-relaxed">
-            Произошла непредвиденная ошибка при загрузке страницы. Пожалуйста, попробуйте обновить или вернитесь на главную.
+            {t.desc}
           </p>
         </div>
 
@@ -40,15 +84,15 @@ export default function GlobalError({
             className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold tracking-wider uppercase transition-all"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Повторить</span>
+            <span>{t.retry}</span>
           </button>
 
           <Link
-            href="/"
+            href={`/${locale}`}
             className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 text-zinc-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition-all"
           >
             <Home className="w-3.5 h-3.5" />
-            <span>На главную</span>
+            <span>{t.home}</span>
           </Link>
         </div>
       </div>

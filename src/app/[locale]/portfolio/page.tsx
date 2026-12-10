@@ -27,7 +27,7 @@ export default async function PortfolioPage({
   }
 
   return (
-    <div className="py-16 sm:py-24 bg-background min-h-screen relative overflow-hidden">
+    <div className="pt-6 pb-16 sm:pt-10 sm:pb-24 bg-background min-h-screen relative overflow-hidden">
       {/* Ambient Liquid Glass Glows */}
       <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-accent/10 rounded-full blur-[140px] pointer-events-none -z-10" />
       <div className="absolute bottom-10 right-10 w-[500px] h-[500px] bg-accent/5 rounded-full blur-[160px] pointer-events-none -z-10" />

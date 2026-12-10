@@ -49,7 +49,7 @@ export function Footer({ locale, dict }: FooterProps) {
             </p>
             <div className="pt-2">
               <span className="text-[10px] uppercase font-mono tracking-widest text-accent">
-                YEREVAN • ARMENIA • NORTHERN AVE 10
+                YEREVAN • ARMENIA • BAGRATUNYATS 19
               </span>
             </div>
           </div>

@@ -47,18 +47,42 @@ export default function SignupPage() {
     }
   };
 
+  const subtitle =
+    locale === "ru"
+      ? "Создайте личный профиль для быстрой онлайн-записи"
+      : locale === "en"
+      ? "Create your personal account for faster online booking"
+      : "Ստեղծեք Ձեր անձնական հաշիվը արագ ամրագրումների համար";
+
+  const namePlaceholder =
+    locale === "ru"
+      ? "Арам Саргсян"
+      : locale === "en"
+      ? "Aram Sargsyan"
+      : "Արամ Սարգսյան";
+
+  const emailLabel =
+    locale === "ru"
+      ? "Эл. почта (необязательно)"
+      : locale === "en"
+      ? "Email (optional)"
+      : "Էլ. հասցե (Email - ոչ պարտադիր)";
+
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-16 bg-background">
-      <div className="w-full max-w-md bg-surface border border-border p-8 sm:p-10 shadow-2xl space-y-8">
-        <div className="text-center space-y-2">
-          <div className="w-10 h-10 border border-accent bg-accent/10 flex items-center justify-center text-accent mx-auto">
+    <div className="min-h-[calc(100dvh-5rem)] flex items-center justify-center px-4 py-8 sm:py-12 bg-background relative overflow-hidden">
+      <div className="absolute top-1/4 left-1/4 w-[420px] h-[320px] bg-accent/10 rounded-full blur-[130px] pointer-events-none -z-10" />
+      <div className="absolute bottom-1/4 right-1/4 w-[360px] h-[300px] bg-accent/5 rounded-full blur-[130px] pointer-events-none -z-10" />
+
+      <div className="w-full max-w-md bg-[#181b26]/85 border border-white/[0.12] rounded-3xl p-7 sm:p-10 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-7 relative">
+        <div className="text-center space-y-2.5">
+          <div className="w-12 h-12 rounded-2xl border border-accent/35 bg-accent/15 flex items-center justify-center text-accent mx-auto shadow-[0_0_20px_rgba(197,168,128,0.2)]">
             <Scissors className="w-5 h-5 transform -rotate-45" />
           </div>
           <h1 className="font-display text-2xl font-bold uppercase tracking-wider text-foreground">
             {t("auth.signupTitle")}
           </h1>
-          <p className="text-xs text-muted">
-            Ստեղծեք Ձեր անձնական հաշիվը արագ ամրագրումների համար
+          <p className="text-xs text-muted leading-relaxed">
+            {subtitle}
           </p>
         </div>
 
@@ -68,7 +92,7 @@ export default function SignupPage() {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Արամ Սարգսյան"
+            placeholder={namePlaceholder}
           />
 
           <Input
@@ -81,7 +105,7 @@ export default function SignupPage() {
           />
 
           <Input
-            label="Էլ. հասցե (Email - ոչ պարտադիր)"
+            label={emailLabel}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -98,7 +122,7 @@ export default function SignupPage() {
           />
 
           {error && (
-            <div className="p-3 bg-red-950/30 border border-red-900/60 text-xs text-red-300">
+            <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 backdrop-blur-md">
               {error}
             </div>
           )}
@@ -106,14 +130,14 @@ export default function SignupPage() {
           <Button
             type="submit"
             variant="primary"
-            className="w-full py-3 text-sm mt-2"
+            className="w-full py-3.5 text-xs mt-2 font-bold tracking-widest"
             isLoading={isLoading}
           >
             {t("auth.signupBtn")}
           </Button>
         </form>
 
-        <div className="text-center pt-2 border-t border-border/60">
+        <div className="text-center pt-3 border-t border-white/[0.08]">
           <span className="text-xs text-muted">{t("auth.hasAccount")} </span>
           <Link
             href={`/${locale}/login`}

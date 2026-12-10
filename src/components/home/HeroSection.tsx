@@ -123,7 +123,7 @@ export function HeroSection({
       */}
       <motion.div
         style={{ y: contentScrollY, opacity: contentOpacity }}
-        className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-[32rem] pb-24"
+        className="relative z-10 h-full w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center justify-end pb-14 sm:pb-20"
       >
         {/* Luxury Badge - Hidden on mobile, visible on sm and up */}
         <motion.div
@@ -150,7 +150,7 @@ export function HeroSection({
             ease: "easeOut",
             delay: 0.05,
           }}
-          className={`mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 transition-all duration-300 ${isBookingOpen ? "pointer-events-none" : ""}`}
+          className={`mt-4 sm:mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 transition-all duration-300 ${isBookingOpen ? "pointer-events-none" : ""}`}
         >
           <Button
             size="md"

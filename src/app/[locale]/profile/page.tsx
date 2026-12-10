@@ -41,7 +41,7 @@ export default async function ProfilePage({
   }
 
   return (
-    <div className="py-16 sm:py-24 bg-background min-h-screen">
+    <div className="pt-6 pb-16 sm:pt-10 sm:pb-24 bg-background min-h-screen">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <ProfileEditor
           locale={locale as Locale}

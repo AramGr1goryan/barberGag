@@ -126,8 +126,36 @@ export default async function AboutPage({
       ? coreValues.en
       : coreValues.hy;
 
+  const ui =
+    locale === "ru"
+      ? {
+          badge: "О Мастере",
+          founderRole: "Основатель и Мастер-барбер",
+          yearsLabel: "Лет опыта",
+          clientsLabel: "Довольных клиентов",
+          approachLabel: "Философия и Подход",
+          valuesHeading: "Ценности и Стандарты",
+        }
+      : locale === "en"
+      ? {
+          badge: "The Craftsman",
+          founderRole: "Founder & Master Barber",
+          yearsLabel: "Years of Mastery",
+          clientsLabel: "Satisfied Clients",
+          approachLabel: "Philosophical Approach",
+          valuesHeading: "Foundational Values & Standards",
+        }
+      : {
+          badge: "Վարպետի մասին",
+          founderRole: "Հիմնադիր և Ավագ Բարբեր",
+          yearsLabel: "Տարվա փորձ",
+          clientsLabel: "Գոհ հաճախորդներ",
+          approachLabel: "Մոտեցում և Փիլիսոփայություն",
+          valuesHeading: "Հիմնական արժեքներ և չափանիշներ",
+        };
+
   return (
-    <div className="py-16 sm:py-24 bg-background min-h-screen relative overflow-hidden">
+    <div className="pt-6 pb-16 sm:pt-10 sm:pb-24 bg-background min-h-screen relative overflow-hidden">
       {/* Ambient Liquid Glow Spots */}
       <div className="absolute top-20 left-10 w-[600px] h-[400px] bg-accent/10 rounded-full blur-[150px] pointer-events-none -z-10" />
       <div className="absolute bottom-20 right-10 w-[550px] h-[450px] bg-accent/5 rounded-full blur-[160px] pointer-events-none -z-10" />
@@ -138,7 +166,7 @@ export default async function AboutPage({
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#181b26]/80 border border-white/[0.1] backdrop-blur-2xl shadow-[0_4px_20px_rgba(0,0,0,0.2)]">
             <Sparkles className="w-3.5 h-3.5 text-accent animate-pulse" />
             <span className="text-[11px] font-mono tracking-[0.25em] text-accent uppercase font-semibold">
-              The Craftsman
+              {ui.badge}
             </span>
           </div>
 
@@ -182,7 +210,7 @@ export default async function AboutPage({
                 <div className="absolute bottom-5 left-5 right-5 z-10">
                   <div className="p-4 rounded-2xl bg-black/60 border border-white/15 backdrop-blur-xl space-y-1">
                     <div className="text-xs font-mono text-accent uppercase tracking-widest font-semibold">
-                      Founder & Master Barber
+                      {ui.founderRole}
                     </div>
                     <div className="font-display text-base font-bold text-foreground">
                       {barberName}
@@ -199,7 +227,7 @@ export default async function AboutPage({
                   12+
                 </div>
                 <div className="text-[11px] font-mono text-muted uppercase tracking-wider">
-                  Years of Mastery
+                  {ui.yearsLabel}
                 </div>
               </div>
 
@@ -208,7 +236,7 @@ export default async function AboutPage({
                   5,000+
                 </div>
                 <div className="text-[11px] font-mono text-muted uppercase tracking-wider">
-                  Satisfied Clients
+                  {ui.clientsLabel}
                 </div>
               </div>
             </div>
@@ -222,7 +250,7 @@ export default async function AboutPage({
 
               <div className="flex items-center gap-2 text-accent font-mono text-xs uppercase tracking-widest font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Philosophical Approach</span>
+                <span>{ui.approachLabel}</span>
               </div>
 
               <div className="prose prose-invert max-w-none text-muted-foreground text-sm sm:text-base leading-relaxed space-y-4 font-light">
@@ -240,7 +268,7 @@ export default async function AboutPage({
             {/* Core Values Bento Grid */}
             <div className="space-y-4">
               <div className="text-xs font-mono text-muted uppercase tracking-wider pl-1">
-                Foundational Values & Standards
+                {ui.valuesHeading}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
