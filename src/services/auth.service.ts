@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { createAuthToken, verifyAuthToken, UserSessionPayload } from "@/lib/crypto";
@@ -67,7 +68,13 @@ export class AuthService {
     const envLogin = process.env.ADMIN_LOGIN;
     const envPass = process.env.ADMIN_PASSWORD;
 
-    if (envLogin && envPass && identifier === envLogin && password === envPass) {
+    const safeCompare = (a: string, b: string) =>
+      crypto.timingSafeEqual(
+        crypto.createHash("sha256").update(a).digest(),
+        crypto.createHash("sha256").update(b).digest()
+      );
+
+    if (envLogin && envPass && safeCompare(identifier, envLogin) && safeCompare(password, envPass)) {
       const token = await createAuthToken({
         userId: "env-admin",
         role: Role.ADMIN,

@@ -1,12 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { storageService } from "@/services/storage.service";
 import { authService } from "@/services/auth.service";
+import { checkRateLimit } from "@/lib/rate-limiter";
 
 export async function POST(req: NextRequest) {
   try {
     const session = await authService.getSession();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rateCheck = checkRateLimit(`upload:${session.userId}`, 15, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: "Too many upload requests. Please wait a moment." },
+        { status: 429 }
+      );
     }
 
     const formData = await req.formData();

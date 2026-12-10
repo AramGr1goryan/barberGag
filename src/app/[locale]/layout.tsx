@@ -46,16 +46,23 @@ export default async function LocaleLayout({
     activeFont = fontSettings.customFontName;
   }
 
+  const safeActiveFont = activeFont.replace(/[^a-zA-Z0-9\s_-]/g, "") || "Plus Jakarta Sans";
+  const safeCustomFontUrl =
+    fontSettings.customFontUrl &&
+    (fontSettings.customFontUrl.startsWith("https://") || fontSettings.customFontUrl.startsWith("/"))
+      ? fontSettings.customFontUrl
+      : "";
+
   return (
     <I18nProvider locale={locale as Locale} dictionary={dict}>
       <style>{`
         :root {
-          --font-sans: '${activeFont}', 'Plus Jakarta Sans', system-ui, sans-serif;
-          --font-display: '${activeFont}', 'Cinzel', serif;
+          --font-sans: '${safeActiveFont}', 'Plus Jakarta Sans', system-ui, sans-serif;
+          --font-display: '${safeActiveFont}', 'Cinzel', serif;
         }
       `}</style>
-      {fontSettings.customFontUrl && (
-        <link rel="stylesheet" href={fontSettings.customFontUrl} />
+      {safeCustomFontUrl && (
+        <link rel="stylesheet" href={safeCustomFontUrl} />
       )}
       <Navbar
         locale={locale as Locale}

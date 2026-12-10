@@ -7,8 +7,20 @@ export class ProfileService {
   async getUserProfile(userId: string) {
     return prisma.user.findUnique({
       where: { id: userId },
-      include: {
-        profile: true,
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        role: true,
+        profile: {
+          select: {
+            photoUrl: true,
+            preferredHaircut: true,
+            hairColor: true,
+            preferences: true,
+          },
+        },
       },
     });
   }
@@ -48,9 +60,19 @@ export class ProfileService {
   async getUserBookings(userId: string) {
     return prisma.booking.findMany({
       where: { userId },
-      include: {
-        items: true,
-        slots: true,
+      select: {
+        id: true,
+        bookingNumber: true,
+        date: true,
+        startTime: true,
+        endTime: true,
+        totalPriceMinorUnits: true,
+        status: true,
+        items: {
+          select: {
+            nameSnapshot: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });

@@ -1,13 +1,24 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { reminderService } from "@/services/reminder.service";
 import { bookingService } from "@/services/booking.service";
 
+function safeSecretEqual(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 export async function GET(req: NextRequest) {
   try {
-    const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret) {
-      const authHeader = req.headers.get("authorization");
-      if (authHeader !== `Bearer ${cronSecret}`) {
+    const cronSecret = process.env.CRON_SECRET?.trim();
+    if (!cronSecret) {
+      if (process.env.NODE_ENV === "production") {
+        return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 500 });
+      }
+    } else {
+      const authHeader = req.headers.get("authorization") || "";
+      if (!safeSecretEqual(authHeader, `Bearer ${cronSecret}`)) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
     }

@@ -5,5 +5,17 @@ export const updateProfileSchema = z.object({
   preferredHaircut: z.string().max(100).nullable().optional(),
   hairColor: z.string().max(50).nullable().optional(),
   preferences: z.string().max(500).nullable().optional(),
-  photoUrl: z.string().nullable().optional(),
+  photoUrl: z
+    .string()
+    .max(500)
+    .refine(
+      (val) =>
+        val === "" ||
+        val.startsWith("/uploads/") ||
+        val.startsWith("/images/") ||
+        val.startsWith("https://"),
+      "Invalid photo URL"
+    )
+    .nullable()
+    .optional(),
 });

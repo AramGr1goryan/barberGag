@@ -117,6 +117,15 @@ export class EmailService {
     `;
   }
 
+  private escapeHtml(val: unknown): string {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   private row(label: string, value: string, opts: { accent?: boolean; mono?: boolean; last?: boolean } = {}) {
     const valueStyle = opts.accent
       ? `font-size: 18px; color: ${GOLD}; font-weight: 600;`
@@ -124,8 +133,8 @@ export class EmailService {
     return `
       <tr>
         <td class="${opts.last ? "" : "line"}" style="padding: 14px 0;">
-          <span class="muted" style="font-size: 10px; text-transform: uppercase; letter-spacing: 2px;">${label}</span><br>
-          <span class="${opts.accent ? "accent" : "strong"}" style="${valueStyle}">${value}</span>
+          <span class="muted" style="font-size: 10px; text-transform: uppercase; letter-spacing: 2px;">${this.escapeHtml(label)}</span><br>
+          <span class="${opts.accent ? "accent" : "strong"}" style="${valueStyle}">${this.escapeHtml(value)}</span>
         </td>
       </tr>`;
   }
@@ -209,23 +218,25 @@ export class EmailService {
 
     const { startTime, locale } = bookingDetails;
 
+    const safeStartTime = this.escapeHtml(startTime);
+
     const templates = {
       hy: {
-        "2h": { subtitle: `Ձեր այցին մնացել է ~2 ժամ (${startTime})`, text: `Խնդրում ենք չուշանալ...` },
-        "1h": { subtitle: `Ձեր այցին մնացել է ~1 ժամ (${startTime})`, text: `Խնդրում ենք չուշանալ...` },
-        "20m": { subtitle: `Ձեր այցին մնացել է ~20 րոպե (${startTime})`, text: `Խնդրում ենք չուշանալ, որպեսզի մենք կարողանանք լիարժեք սպասարկել Ձեզ:` },
+        "2h": { subtitle: `Ձեր այցին մնացել է ~2 ժամ (${safeStartTime})`, text: `Խնդրում ենք չուշանալ...` },
+        "1h": { subtitle: `Ձեր այցին մնացել է ~1 ժամ (${safeStartTime})`, text: `Խնդրում ենք չուշանալ...` },
+        "20m": { subtitle: `Ձեր այցին մնացել է ~20 րոպե (${safeStartTime})`, text: `Խնդրում ենք չուշանալ, որպեսզի մենք կարողանանք լիարժեք սպասարկել Ձեզ:` },
         title: "Հիշեցում"
       },
       ru: {
-        "2h": { subtitle: `До вашего визита осталось ~2 часа (${startTime})`, text: `Пожалуйста, не опаздывайте...` },
-        "1h": { subtitle: `До вашего визита остался ~1 час (${startTime})`, text: `Пожалуйста, не опаздывайте...` },
-        "20m": { subtitle: `До вашего визита осталось ~20 минут (${startTime})`, text: `Пожалуйста, не опаздывайте, чтобы мы могли предоставить вам полноценную услугу.` },
+        "2h": { subtitle: `До вашего визита осталось ~2 часа (${safeStartTime})`, text: `Пожалуйста, не опаздывайте...` },
+        "1h": { subtitle: `До вашего визита остался ~1 час (${safeStartTime})`, text: `Пожалуйста, не опаздывайте...` },
+        "20m": { subtitle: `До вашего визита осталось ~20 минут (${safeStartTime})`, text: `Пожалуйста, не опаздывайте, чтобы мы могли предоставить вам полноценную услугу.` },
         title: "Напоминание"
       },
       en: {
-        "2h": { subtitle: `Your appointment is in ~2 hours (${startTime})`, text: `Please arrive on time...` },
-        "1h": { subtitle: `Your appointment is in ~1 hour (${startTime})`, text: `Please arrive on time...` },
-        "20m": { subtitle: `Your appointment is in ~20 mins (${startTime})`, text: `Please arrive on time so we can provide you with the full experience.` },
+        "2h": { subtitle: `Your appointment is in ~2 hours (${safeStartTime})`, text: `Please arrive on time...` },
+        "1h": { subtitle: `Your appointment is in ~1 hour (${safeStartTime})`, text: `Please arrive on time...` },
+        "20m": { subtitle: `Your appointment is in ~20 mins (${safeStartTime})`, text: `Please arrive on time so we can provide you with the full experience.` },
         title: "Reminder"
       }
     };
@@ -236,7 +247,7 @@ export class EmailService {
 
     const contentHtml = `
       <div class="tile" style="padding: 24px; text-align: center;">
-        <p class="accent" style="margin: 0 0 6px 0; font-size: 28px; font-weight: 600; color: ${GOLD}; letter-spacing: 2px;">${startTime}</p>
+        <p class="accent" style="margin: 0 0 6px 0; font-size: 28px; font-weight: 600; color: ${GOLD}; letter-spacing: 2px;">${safeStartTime}</p>
         <p class="strong" style="margin: 0; font-size: 15px; line-height: 1.6;">${text}</p>
       </div>
     `;
@@ -289,7 +300,7 @@ export class EmailService {
 
     const contentHtml = `
       <div class="tile" style="padding: 28px 20px; text-align: center;">
-        <span class="accent" style="display: inline-block; font-size: 34px; font-weight: 600; color: ${GOLD}; letter-spacing: 14px; padding-left: 14px; font-family: 'SF Mono', Menlo, Consolas, monospace;">${code}</span>
+        <span class="accent" style="display: inline-block; font-size: 34px; font-weight: 600; color: ${GOLD}; letter-spacing: 14px; padding-left: 14px; font-family: 'SF Mono', Menlo, Consolas, monospace;">${this.escapeHtml(code)}</span>
       </div>
       <p class="muted" style="margin: 20px 0 0 0; font-size: 13px; line-height: 1.6; text-align: center;">${dict.text}</p>
     `;

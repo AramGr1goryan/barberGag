@@ -55,11 +55,11 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           : "bg-gradient-to-b from-background/90 via-background/40 to-transparent py-5"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
         {/* Brand Logo — Festive New Year Edition */}
         <Link
           href={`/${locale}`}
-          className="relative inline-flex items-center gap-3.5 sm:gap-4 px-2.5 sm:px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-[#2c1015]/85 via-[#1c161d]/85 to-[#141a24]/85 border border-amber-300/25 shadow-[0_6px_26px_rgba(220,38,38,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] hover:border-amber-300/45 hover:shadow-[0_6px_30px_rgba(220,38,38,0.26)] transition-all duration-300 group focus:outline-none"
+          className="relative inline-flex items-center min-w-0 shrink gap-2.5 sm:gap-4 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-2xl bg-gradient-to-r from-[#2c1015]/85 via-[#1c161d]/85 to-[#141a24]/85 border border-amber-300/25 shadow-[0_6px_26px_rgba(220,38,38,0.16),inset_0_1px_0_rgba(255,255,255,0.12)] hover:border-amber-300/45 hover:shadow-[0_6px_30px_rgba(220,38,38,0.26)] transition-all duration-300 group focus:outline-none"
         >
           {/* Subtle top frost & warm fairy-light dots */}
           <span
@@ -68,7 +68,7 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-0.5 right-6 flex items-center gap-3"
+            className="pointer-events-none absolute -top-0.5 right-4 sm:right-6 flex items-center gap-2 sm:gap-3"
           >
             <span className="w-1 h-1 rounded-full bg-amber-300 shadow-[0_0_6px_#fcd34d] animate-pulse" />
             <span className="w-1 h-1 rounded-full bg-red-400 shadow-[0_0_6px_#f87171] animate-pulse" style={{ animationDelay: "0.6s" }} />
@@ -76,19 +76,19 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           </span>
 
           {/* Scissors Crest with Santa Hat on right corner */}
-          <div className="relative w-8 h-8 sm:w-9 sm:h-9 shrink-0">
+          <div className="relative w-7 h-7 sm:w-9 sm:h-9 shrink-0">
             <div className="relative w-full h-full rounded-xl overflow-hidden border border-red-400/45 bg-gradient-to-br from-[#3b1219] via-[#1c1419] to-[#11131a] flex items-center justify-center text-amber-200 shadow-[0_0_16px_rgba(220,38,38,0.25),inset_0_1px_0_rgba(255,255,255,0.18)] group-hover:border-amber-300/70 transition-colors">
               {/* Tiny inner snow speckles */}
               <span aria-hidden="true" className="absolute top-1.5 left-1.5 w-1 h-1 rounded-full bg-white/70" />
               <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 w-0.5 h-0.5 rounded-full bg-white/50" />
-              <Scissors className="w-4 h-4 transform -rotate-45 relative z-10 drop-shadow-[0_0_8px_rgba(253,230,138,0.45)]" />
+              <Scissors className="w-3.5 h-3.5 sm:w-4 sm:h-4 transform -rotate-45 relative z-10 drop-shadow-[0_0_8px_rgba(253,230,138,0.45)]" />
             </div>
 
             {/* Santa Hat SVG perched on top-right corner */}
             <svg
               aria-hidden="true"
               viewBox="0 0 40 36"
-              className="absolute -top-3.5 -right-2.5 w-7 h-7 sm:w-8 sm:h-8 rotate-[14deg] drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)] pointer-events-none z-20 transition-transform duration-300 group-hover:rotate-[8deg] group-hover:scale-105"
+              className="absolute -top-3 -right-2 sm:-top-3.5 sm:-right-2.5 w-6 h-6 sm:w-8 sm:h-8 rotate-[14deg] drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)] pointer-events-none z-20 transition-transform duration-300 group-hover:rotate-[8deg] group-hover:scale-105"
             >
               <defs>
                 <linearGradient id="santaHatRed" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -130,7 +130,7 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
           </div>
 
           {/* Brand Wordmark */}
-          <span className="font-display tracking-[0.14em] sm:tracking-[0.2em] text-[12px] sm:text-base font-bold bg-gradient-to-r from-white via-[#fde68a] to-white bg-clip-text text-transparent group-hover:from-[#fde68a] group-hover:via-white group-hover:to-[#fde68a] transition-all duration-300 uppercase whitespace-nowrap">
+          <span className="font-display tracking-[0.06em] min-[390px]:tracking-[0.1em] sm:tracking-[0.2em] text-[10.5px] min-[390px]:text-[11.5px] sm:text-base font-bold bg-gradient-to-r from-white via-[#fde68a] to-white bg-clip-text text-transparent group-hover:from-[#fde68a] group-hover:via-white group-hover:to-[#fde68a] transition-all duration-300 uppercase whitespace-nowrap truncate">
             GAGIK GHAMBARYAN
           </span>
         </Link>
@@ -199,21 +199,21 @@ export function Navbar({ locale, dict, user }: NavbarProps) {
         </div>
 
         {/* Mobile Hamburger Button */}
-        <div className="flex md:hidden items-center space-x-2">
+        <div className="flex md:hidden items-center gap-1.5 shrink-0">
           <LanguageSwitcher currentLocale={locale} />
           <Link
             href={`/${locale}/shop`}
-            className="p-2 rounded-full border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl text-muted-foreground hover:text-accent hover:border-accent/30 transition-all duration-200 shadow-[0_2px_15px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)]"
+            className="p-1.5 sm:p-2 rounded-full border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl text-muted-foreground hover:text-accent hover:border-accent/30 transition-all duration-200 shadow-[0_2px_15px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)]"
             aria-label="Shop"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
           </Link>
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-2 text-foreground hover:text-accent transition-colors"
+            className="p-1.5 text-foreground hover:text-accent transition-colors"
             aria-label="Toggle menu"
           >
-            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
