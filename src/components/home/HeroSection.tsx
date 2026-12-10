@@ -6,6 +6,7 @@ import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { BookingWizard, ServiceItem, AddonItem } from "@/components/booking/BookingWizard";
+import { Snowfall } from "@/components/home/Snowfall";
 import { Locale } from "@/i18n/config";
 import { Calendar, PhoneCall, ArrowRight } from "lucide-react";
 
@@ -118,6 +119,9 @@ export function HeroSection({
         />
         <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-transparent to-background/90" />
       </motion.div>
+
+      {/* Atmospheric Snowfall on Hero Screen */}
+      <Snowfall paused={isBookingOpen} className="z-[15]" />
 
       {/* 
         HERO FOREGROUND LAYER
